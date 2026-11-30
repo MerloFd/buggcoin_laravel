@@ -14,7 +14,7 @@ import {
     Wallet,
 } from '@lucide/vue';
 import { computed } from 'vue';
-import AppLogoIcon from '@/components/AppLogoIcon.vue';
+import BrandLogo from '@/components/BrandLogo.vue';
 import Money from '@/components/Money.vue';
 import { Toaster } from '@/components/ui/sonner';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
@@ -46,16 +46,16 @@ const { hidden, toggle } = usePrivacy();
     <div class="min-h-dvh bg-background text-foreground">
         <!-- Desktop: fixed sidebar with navigation and every account's balance. -->
         <aside
-            class="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-border bg-card lg:flex"
+            class="fixed inset-y-0 left-0 z-30 hidden w-72 flex-col border-r border-border bg-card lg:flex"
             aria-label="Menu lateral"
         >
-            <div class="flex h-16 items-center justify-between gap-2 px-4">
+            <div class="flex h-20 items-center justify-between gap-2 px-4">
                 <Link
                     :href="dashboard()"
-                    class="flex min-h-11 items-center gap-2.5 font-display text-lg font-bold"
+                    class="flex min-h-11 items-center"
+                    aria-label="BuggCoin, início"
                 >
-                    <AppLogoIcon class="size-9" />
-                    BuggCoin
+                    <BrandLogo size="sm" />
                 </Link>
                 <button
                     type="button"
@@ -185,10 +185,10 @@ const { hidden, toggle } = usePrivacy();
             >
                 <Link
                     :href="dashboard()"
-                    class="flex min-h-11 items-center gap-2 font-display text-lg font-bold"
+                    class="flex min-h-11 items-center"
+                    aria-label="BuggCoin, início"
                 >
-                    <AppLogoIcon class="size-10" />
-                    BuggCoin
+                    <BrandLogo size="sm" />
                 </Link>
                 <div class="flex items-center">
                     <button
@@ -215,7 +215,7 @@ const { hidden, toggle } = usePrivacy();
         </header>
 
         <main
-            class="mx-auto w-full max-w-lg px-4 pt-4 pb-28 lg:ml-64 lg:w-auto lg:max-w-none lg:px-10 lg:pt-8 lg:pb-12"
+            class="mx-auto w-full max-w-lg px-4 pt-4 pb-28 lg:ml-72 lg:w-auto lg:max-w-none lg:px-10 lg:pt-8 lg:pb-12"
         >
             <div class="lg:mx-auto lg:max-w-6xl">
                 <slot />
