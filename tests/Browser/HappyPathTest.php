@@ -49,3 +49,17 @@ test('privacy mode hides every amount', function () {
         ->assertNoJavaScriptErrors()
         ->screenshot(filename: 'transactions-private');
 });
+
+test('Início shows the month summary', function () {
+    config()->set('services.pluggy.fake', true);
+    $this->artisan('bank:demo')->assertSuccessful();
+    $this->actingAs(User::factory()->create());
+
+    visit('/dashboard')->on()->iPhone14Pro()->inDarkMode()
+        ->assertSee('SALDO DE NOVEMBRO')
+        ->assertSee('DESTAQUES')
+        ->assertSee('RITMO DO MÊS')
+        ->assertSee('ONDE FOI O DINHEIRO')
+        ->assertNoJavaScriptErrors()
+        ->screenshot(filename: 'home-summary');
+});

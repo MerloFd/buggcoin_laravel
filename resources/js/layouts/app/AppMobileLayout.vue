@@ -45,7 +45,7 @@ const { hidden, toggle } = usePrivacy();
                     :href="dashboard()"
                     class="flex min-h-11 items-center gap-2 font-display text-lg font-bold"
                 >
-                    <AppLogoIcon class="size-6 fill-current text-primary" />
+                    <AppLogoIcon class="size-10" />
                     BuggCoin
                 </Link>
                 <div class="flex items-center">

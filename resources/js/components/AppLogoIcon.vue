@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Bug } from '@lucide/vue';
 import type { HTMLAttributes } from 'vue';
 
 defineOptions({
@@ -14,12 +13,19 @@ defineProps<Props>();
 </script>
 
 <template>
-    <!-- The BuggCoin beetle, as a stroke icon until the logo file is added.
-         fill-none wins over the fill-current that callers pass. -->
-    <Bug
-        :class="[className, 'fill-none']"
+    <!-- The BuggCoin beetle is black: a light tile keeps it visible in the dark theme. -->
+    <span
+        :class="className"
         v-bind="$attrs"
-        stroke-width="1.75"
-        aria-hidden="true"
-    />
+        class="inline-flex shrink-0 items-center justify-center rounded-md bg-foreground p-[2px]"
+    >
+        <img
+            src="/images/logo-buggcoin.png"
+            alt=""
+            class="size-full object-contain"
+            width="256"
+            height="256"
+            decoding="async"
+        />
+    </span>
 </template>

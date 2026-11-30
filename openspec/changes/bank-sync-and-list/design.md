@@ -41,6 +41,8 @@
 
 **Paginação.** Transações vêm de `GET /v2/transactions` (cursor: anexar `next` ao caminho até vir nulo), porque `GET /transactions` está depreciado e sai do ar em 2026-12-31. Contas vêm de `GET /accounts` (`page` / `totalPages`). O client percorre todas as páginas.
 
+**Início provisório.** Antes da mudança home-dashboard, o Início mostra só números descritivos do mês (entradas, saídas, saldo, comparação com o mesmo dia do mês anterior, categorias, lugares). O saldo livre continua esperando os casos de teste do dono. Até a conciliação existir, transações com categoria de transferência ficam fora dos totais, para o pagamento de fatura não contar o gasto duas vezes.
+
 ## Achados da documentação (lida em 2026-11-25)
 
 Fontes: https://api.pluggy.ai/oas3.json e https://docs.pluggy.ai (Authentication, Transaction, Credit card statement cycle, Account, Personal use).

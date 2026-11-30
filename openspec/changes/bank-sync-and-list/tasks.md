@@ -34,6 +34,7 @@
 - [x] 5.3b Botão "Adicionar banco" na tela Bancos: campo para colar o item ID, usando a action `ConnectBank`, com os erros de item inexistente e duplicado
 - [x] 5.3c Modo privacidade (ocultar valores), seletor de mês e estados vazio, carregando e erro nas duas telas
 - [x] 5.4 Teste de navegador do Pest: login → Bancos → Sincronizar agora (Pluggy falso) → Transações lista os itens
+- [x] 5.5 Início com resumo descritivo do mês (saldo, entradas e saídas, destaques, ritmo do mês, categorias, onde mais gastou, recentes) e o logo do besouro
 
 ## 6. Fechamento
 - [ ] 6.1 Rodar `bank:connect` com os dois item IDs reais e `bank:sync` contra o Pluggy de verdade
