@@ -49,3 +49,17 @@ O sistema SHALL permitir cadastrar uma conexão na tela Bancos colando o item ID
 #### Scenario: Item ID já cadastrado
 - **WHEN** o usuário cola um item ID que já tem conexão
 - **THEN** nenhuma conexão nova é criada e a tela mostra "Este banco já está conectado"
+
+### Requirement: Navegar entre meses
+O sistema SHALL permitir ver as transações de meses anteriores, mantendo o mês e o filtro na URL.
+
+#### Scenario: Mês anterior
+- **WHEN** o usuário está em novembro de 2026 e toca em "‹"
+- **THEN** a lista mostra outubro de 2026 e a URL passa a ter `?month=2026-10`
+
+### Requirement: Modo privacidade
+O sistema SHALL ocultar todos os valores monetários quando o modo privacidade estiver ligado, lembrando a escolha no aparelho.
+
+#### Scenario: Ligar o modo privacidade
+- **WHEN** o usuário toca no ícone de olho
+- **THEN** cada valor aparece como "R$ ••••" até ele tocar de novo

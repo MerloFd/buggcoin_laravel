@@ -11,9 +11,9 @@
 
 ## Decisões
 
-**Janela de busca.** Primeiro sync: últimos 90 dias. Depois: de `last_synced_at` menos 7 dias até hoje. A margem de 7 dias pega transações que o banco publica com atraso ou que mudam de pendente para efetivada.
+**Janela de busca.** Todo sync busca os últimos 90 dias por data (`dateFrom`), sem `dateTo`, para incluir parcelas e agendamentos futuros. Isso pega transações que chegam atrasadas com data antiga e as que mudam de pendente para efetivada. Rodar de novo não duplica, por causa da idempotência.
 
-**Idempotência.** Índice único em `transactions.pluggy_transaction_id`. Upsert atualiza `status`, `amount_cents`, `description`, `occurred_on` e `pluggy_category`, mas nunca toca em campos que o usuário editou (categoria própria, `merged_into_id`, `is_transfer`, que chegam em mudanças futuras).
+**Idempotência.** Índice único em `transactions.pluggy_transaction_id`. Quando chega um id desconhecido, o sync procura um gêmeo na mesma conta: mesma data, valor e direção, status diferente e descrição pelo menos 70% parecida, cujo id não veio nesta leitura. Achou: a linha existente adota o id novo, sem criar outra. Uma linha efetivada nunca volta a pendente. Upsert atualiza `status`, `amount_cents`, `description`, `occurred_on` e `pluggy_category`, mas nunca toca em campos que o usuário editou (categoria própria, `merged_into_id`, `is_transfer`, que chegam em mudanças futuras).
 
 **Colunas só do necessário.** A migration de `transactions` nesta mudança cria só o que o sync e a lista usam. `category_id`, `is_transfer`, `merged_into_id`, `bill_id` e as colunas de parcela entram nas mudanças que as usam, cada uma com a sua migration.
 
@@ -25,11 +25,19 @@
 
 **Categoria do Pluggy.** Coluna `pluggy_category` (`VARCHAR`, nula) guarda o texto da categoria que o Pluggy manda. A lista mostra esse texto. Quando as categorias próprias chegarem, ele vira só sugestão.
 
-**Conversão de valor.** Pluggy devolve `amount` decimal e `type` (`DEBIT` / `CREDIT`). Gravamos `amount_cents = (int) round(abs($amount) * 100)` e `direction = out` para DEBIT, `in` para CREDIT. Verificar no payload real se transações de cartão seguem a mesma convenção de sinal antes de fechar a regra.
+**Conversão de valor.** Pluggy devolve `amount` decimal e `type` (`DEBIT` / `CREDIT`, já normalizado para cartão). Gravamos `amount_cents = (int) round(abs($amount) * 100)` e `direction = out` para DEBIT, `in` para CREDIT.
+
+**Moeda estrangeira.** Quando `currencyCode` não é BRL, `amount_cents` vem de `amountInAccountCurrency` (o que foi cobrado em reais), e `original_amount_cents` + `original_currency` guardam o valor de origem. Todo total usa só `amount_cents`. Sem `amountInAccountCurrency`, a transação não é gravada e o sync termina como parcial.
+
+**Data.** `occurred_on` são os 10 primeiros caracteres de `date`, sem conversão de fuso: é o dia que o banco informa. "Hoje" e "mês atual" usam `America/Sao_Paulo`.
 
 **Registro de conexões.** Nesta mudança, o item ID de cada banco do Meu Pluggy é cadastrado de duas formas, com a mesma lógica (uma action `ConnectBank`): o comando `bank:connect {itemId}` e o botão "Adicionar banco" da tela Bancos, que abre um campo para colar o item ID. A action busca o item no Pluggy (nome e logo do conector) e cria a `BankConnection`. Item ID inexistente ou já cadastrado: nada é criado e a tela mostra o erro. O widget Pluggy Connect fica para depois.
 
-**Falhas.** Erro de autenticação ou item com erro: o job grava `status = error` e a mensagem, sem apagar nada. A tela Bancos mostra o status. Três tentativas com backoff antes de falhar.
+**Falhas.** Após três tentativas com backoff, o job grava `status = error` e um código em `last_error`, sem apagar nada e sem avançar `last_synced_at`. Códigos: `auth_failed` (credenciais), `consent_expired` (autorização vencida, checada em `consentExpiresAt` antes de ler), `rate_limited` (429) e `provider_error` (o resto). `partial` marca um sync concluído com transações puladas. A tela Bancos traduz cada código numa mensagem e na ação certa. O texto da resposta do Pluggy nunca é gravado.
+
+**Concorrência.** Um sync por conexão de cada vez (job único por conexão).
+
+**Pluggy simulado.** Fora de produção, `PLUGGY_FAKE=true` troca o client por um simulado com dados fixos. Serve para demonstrar o fluxo real de sync sem conta no Pluggy; em produção, ligar a opção derruba o boot.
 
 **Paginação.** Transações vêm de `GET /v2/transactions` (cursor: anexar `next` ao caminho até vir nulo), porque `GET /transactions` está depreciado e sai do ar em 2026-12-31. Contas vêm de `GET /accounts` (`page` / `totalPages`). O client percorre todas as páginas.
 

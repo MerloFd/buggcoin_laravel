@@ -25,12 +25,14 @@
 - [ ] 4.3 Job `SyncBankConnection` com upsert, janela de datas e tratamento de falha
 - [ ] 4.4 Comando `bank:sync` e agendamento a cada 4 horas
 - [ ] 4.5 Todos os testes de 4.1 passando
+- [ ] 4.6 Códigos de falha na conexão e Pluggy simulado (`PLUGGY_FAKE`) fora de produção
 
 ## 5. Telas
 - [ ] 5.1 Layout mobile com a barra de navegação inferior (Início, Transações, Compromissos, Bancos); Início e Compromissos como placeholders
 - [ ] 5.2 Tela Transações seguindo o artboard Transações (sem os banners de conciliação)
 - [ ] 5.3 Tela Bancos seguindo o artboard Bancos, com liga/desliga e "Sincronizar agora"
 - [ ] 5.3b Botão "Adicionar banco" na tela Bancos: campo para colar o item ID, usando a action `ConnectBank`, com os erros de item inexistente e duplicado
+- [ ] 5.3c Modo privacidade (ocultar valores), seletor de mês e estados vazio, carregando e erro nas duas telas
 - [ ] 5.4 Teste de navegador do Pest: login → Bancos → Sincronizar agora (Pluggy falso) → Transações lista os itens
 
 ## 6. Fechamento
