@@ -69,7 +69,7 @@ const { hidden, toggle } = usePrivacy();
                 </button>
             </div>
 
-            <nav class="px-3 pt-2" aria-label="Navegação principal">
+            <nav class="px-3 pt-2" aria-label="Navegação lateral">
                 <ul class="flex flex-col gap-0.5">
                     <li v-for="tab in tabs" :key="tab.title">
                         <Link
@@ -231,6 +231,7 @@ const { hidden, toggle } = usePrivacy();
                 <li v-for="tab in tabs" :key="tab.title">
                     <Link
                         :href="tab.href"
+                        :data-test="`tab-${tab.title}`"
                         class="flex h-full flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors"
                         :class="
                             isCurrentOrParentUrl(tab.href)
