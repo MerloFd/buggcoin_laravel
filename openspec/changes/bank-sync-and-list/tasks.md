@@ -20,7 +20,7 @@
 - [x] 3.3 Action `ConnectBank` (busca o item, cria a `BankConnection` com nome e logo, recusa item inexistente ou duplicado) e comando `bank:connect {itemId}` que a usa
 
 ## 4. Sync (testes primeiro)
-- [ ] 4.1 Testes dos cenários de `specs/bank-sync/spec.md`, todos falhando
+- [x] 4.1 Testes dos cenários de `specs/bank-sync/spec.md`, todos falhando
 - [ ] 4.2 Conversão de valores (`amount` + `type` → `amount_cents` + `direction`)
 - [ ] 4.3 Job `SyncBankConnection` com upsert, janela de datas e tratamento de falha
 - [ ] 4.4 Comando `bank:sync` e agendamento a cada 4 horas
