@@ -6,11 +6,22 @@ import {
     Clock,
     PencilLine,
     RefreshCw,
+    Search,
     WifiOff,
+    X,
 } from '@lucide/vue';
-import { onUnmounted, ref } from 'vue';
+import { useDebounceFn } from '@vueuse/core';
+import { computed, onUnmounted, ref } from 'vue';
+import CategoryIcon from '@/components/CategoryIcon.vue';
 import Money from '@/components/Money.vue';
 import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { usePrivacy } from '@/composables/usePrivacy';
 import type { Direction } from '@/lib/money';
@@ -40,6 +51,8 @@ const props = defineProps<{
     previousMonth: string;
     nextMonth: string | null;
     source: Source;
+    search: string;
+    category: string;
     hasConnections: boolean;
     days: { date: string; label: string; items: Item[] }[];
 }>();
@@ -54,10 +67,29 @@ const { hidden } = usePrivacy();
 const loading = ref(false);
 const failed = ref(false);
 
-function visit(month: string, source: Source): void {
+type Query = { month: string; source: Source; q: string; category: string };
+
+function visit(
+    month: string,
+    source: Source,
+    changes: Partial<Query> = {},
+): void {
+    const next: Query = {
+        month,
+        source,
+        q: props.search,
+        category: props.category,
+        ...changes,
+    };
+
     router.get(
         index({
-            query: { month, source: source === 'all' ? undefined : source },
+            query: {
+                month: next.month,
+                source: next.source === 'all' ? undefined : next.source,
+                q: next.q || undefined,
+                category: next.category || undefined,
+            },
         }).url,
         {},
         {
@@ -82,6 +114,22 @@ function subtitle(item: Item): string {
         .filter(Boolean)
         .join(' · ');
 }
+
+const query = ref(props.search);
+const searchNow = useDebounceFn(
+    () => visit(props.month, props.source, { q: query.value.trim() }),
+    300,
+);
+
+const selected = ref<Item | null>(null);
+const detailOpen = computed({
+    get: () => selected.value !== null,
+    set: (open: boolean) => {
+        if (!open) {
+            selected.value = null;
+        }
+    },
+});
 
 const stopRetry = router.on('navigate', () => (failed.value = false));
 onUnmounted(stopRetry);
@@ -119,6 +167,34 @@ onUnmounted(stopRetry);
                     <ChevronRight class="size-5" />
                 </button>
             </div>
+        </div>
+
+        <label class="relative block">
+            <span class="sr-only">Buscar transação</span>
+            <Search
+                class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
+            />
+            <input
+                v-model="query"
+                type="search"
+                placeholder="Buscar: iFood, Uber, mercado…"
+                class="h-11 w-full rounded-md border border-border bg-card pr-3 pl-9 text-sm placeholder:text-muted-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                @input="searchNow"
+            />
+        </label>
+
+        <div v-if="category" class="flex">
+            <button
+                type="button"
+                class="flex h-9 items-center gap-2 rounded-sm border border-primary bg-secondary pr-2 pl-1.5 text-[13px] font-medium"
+                :aria-label="`Remover filtro de categoria ${category}`"
+                @click="visit(month, source, { category: '' })"
+            >
+                <CategoryIcon :category="category" size="sm" />
+                {{ category }}
+                <X class="size-4 text-muted-foreground" />
+            </button>
         </div>
 
         <div class="flex gap-2" role="group" aria-label="Filtrar por origem">
@@ -214,59 +290,147 @@ onUnmounted(stopRetry);
                 <li
                     v-for="item in day.items"
                     :key="item.id"
-                    class="flex min-h-14 items-center gap-3 border-b border-border py-2"
+                    class="border-b border-border"
                 >
-                    <div
-                        v-if="item.source === 'pluggy'"
-                        class="flex size-9 shrink-0 items-center justify-center rounded-md bg-secondary font-display text-[13px] font-semibold text-primary"
-                        aria-hidden="true"
+                    <button
+                        type="button"
+                        class="flex min-h-14 w-full items-center gap-3 rounded-md py-2 text-left transition-colors hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                        :aria-label="`Ver detalhes de ${item.description}`"
+                        @click="selected = item"
                     >
-                        {{ item.initials }}
-                    </div>
-                    <div
-                        v-else
-                        class="flex size-9 shrink-0 items-center justify-center rounded-md border border-dashed border-muted-foreground"
-                        aria-hidden="true"
-                    >
-                        <PencilLine class="size-4 text-muted-foreground" />
-                    </div>
-
-                    <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <span class="truncate text-sm font-medium">{{
-                            item.description
-                        }}</span>
-                        <span class="truncate text-xs text-muted-foreground">
-                            {{ subtitle(item) }}
-                        </span>
-                        <span
-                            v-if="item.status === 'pending'"
-                            class="flex w-fit items-center gap-1 rounded-xs bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"
-                        >
-                            <Clock class="size-3" aria-hidden="true" />
-                            Pendente
-                        </span>
-                    </div>
-
-                    <div class="flex shrink-0 flex-col items-end gap-0.5">
-                        <Money
-                            :cents="item.amountCents"
-                            :direction="item.direction"
-                            class="text-sm font-medium"
+                        <CategoryIcon
+                            v-if="item.source === 'pluggy'"
+                            :category="item.category"
                         />
-                        <span
-                            v-if="item.original && !hidden"
-                            class="font-mono text-[11px] text-muted-foreground tabular-nums"
+                        <div
+                            v-else
+                            class="flex size-9 shrink-0 items-center justify-center rounded-md border border-dashed border-muted-foreground"
+                            aria-hidden="true"
                         >
-                            {{
-                                formatForeign(
-                                    item.original.cents,
-                                    item.original.currency,
-                                )
-                            }}
-                        </span>
-                    </div>
+                            <PencilLine class="size-4 text-muted-foreground" />
+                        </div>
+
+                        <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+                            <span class="truncate text-sm font-medium">{{
+                                item.description
+                            }}</span>
+                            <span
+                                class="truncate text-xs text-muted-foreground"
+                            >
+                                {{ subtitle(item) }}
+                            </span>
+                            <span
+                                v-if="item.status === 'pending'"
+                                class="flex w-fit items-center gap-1 rounded-xs bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"
+                            >
+                                <Clock class="size-3" aria-hidden="true" />
+                                Pendente
+                            </span>
+                        </div>
+
+                        <div class="flex shrink-0 flex-col items-end gap-0.5">
+                            <Money
+                                :cents="item.amountCents"
+                                :direction="item.direction"
+                                class="text-sm font-medium"
+                            />
+                            <span
+                                v-if="item.original && !hidden"
+                                class="font-mono text-[11px] text-muted-foreground tabular-nums"
+                            >
+                                {{
+                                    formatForeign(
+                                        item.original.cents,
+                                        item.original.currency,
+                                    )
+                                }}
+                            </span>
+                        </div>
+                    </button>
                 </li>
             </ul>
         </section>
+
+        <Dialog v-model:open="detailOpen">
+            <DialogContent v-if="selected">
+                <DialogHeader class="items-center text-center">
+                    <CategoryIcon :category="selected.category" />
+                    <DialogTitle>{{ selected.description }}</DialogTitle>
+                    <DialogDescription>
+                        {{ selected.category ?? 'Sem categoria' }}
+                    </DialogDescription>
+                </DialogHeader>
+                <p class="text-center font-display text-3xl font-bold">
+                    <Money
+                        :cents="selected.amountCents"
+                        :direction="selected.direction"
+                        class="font-display"
+                    />
+                </p>
+                <dl
+                    class="divide-y divide-border rounded-md border border-border text-sm"
+                >
+                    <div class="flex justify-between gap-3 p-3">
+                        <dt class="text-muted-foreground">Origem</dt>
+                        <dd class="text-right">
+                            {{ selected.origin
+                            }}{{
+                                selected.accountType
+                                    ? ` · ${selected.accountType}`
+                                    : ''
+                            }}
+                        </dd>
+                    </div>
+                    <div class="flex justify-between gap-3 p-3">
+                        <dt class="text-muted-foreground">Tipo</dt>
+                        <dd>
+                            {{
+                                selected.direction === 'in'
+                                    ? 'Entrada'
+                                    : 'Saída'
+                            }}
+                        </dd>
+                    </div>
+                    <div class="flex justify-between gap-3 p-3">
+                        <dt class="text-muted-foreground">Status</dt>
+                        <dd>
+                            {{
+                                selected.status === 'pending'
+                                    ? 'Pendente: pode mudar até a fatura fechar'
+                                    : 'Efetivada'
+                            }}
+                        </dd>
+                    </div>
+                    <div
+                        v-if="selected.original && !hidden"
+                        class="flex justify-between gap-3 p-3"
+                    >
+                        <dt class="text-muted-foreground">Valor original</dt>
+                        <dd class="font-mono tabular-nums">
+                            {{
+                                formatForeign(
+                                    selected.original.cents,
+                                    selected.original.currency,
+                                )
+                            }}
+                        </dd>
+                    </div>
+                </dl>
+                <Button
+                    v-if="selected.category"
+                    variant="outline"
+                    class="h-11"
+                    @click="
+                        visit(month, source, {
+                            category: selected.category ?? '',
+                            q: '',
+                        });
+                        selected = null;
+                    "
+                >
+                    Ver tudo de {{ selected.category }}
+                </Button>
+            </DialogContent>
+        </Dialog>
     </div>
 </template>

@@ -23,10 +23,18 @@ class TransactionController extends Controller
         $currentMonth = Carbon::today()->startOfMonth();
         $month = $this->month($request->query('month')) ?? $currentMonth;
         $source = in_array($request->query('source'), ['pluggy', 'manual'], true) ? $request->query('source') : 'all';
+        $search = mb_substr(trim($request->string('q')->value()), 0, 60);
+        $category = mb_substr(trim($request->string('category')->value()), 0, 60);
 
         $transactions = Transaction::query()
             ->inMonth($month)
             ->when($source !== 'all', fn ($query) => $query->where('source', $source))
+            // "%" and "_" are matched literally. "!" is the escape: it works the same in MySQL and SQLite.
+            ->when($search !== '', fn ($query) => $query->whereRaw(
+                "description like ? escape '!'",
+                ['%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $search).'%'],
+            ))
+            ->when($category !== '', fn ($query) => $query->where('pluggy_category', $category))
             ->with('account.bankConnection')
             ->orderByDesc('occurred_on')
             ->orderByDesc('id')
@@ -39,6 +47,8 @@ class TransactionController extends Controller
             // No future months: there is nothing settled to show there yet.
             'nextMonth' => $month->lt($currentMonth) ? $month->copy()->addMonth()->format('Y-m') : null,
             'source' => $source,
+            'search' => $search,
+            'category' => $category,
             'hasConnections' => BankConnection::query()->exists(),
             'days' => $transactions
                 ->groupBy(fn (Transaction $transaction): string => $transaction->occurred_on->toDateString())

@@ -10,13 +10,17 @@ import {
     TrendingDown,
     TrendingUp,
 } from '@lucide/vue';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
+import CategoryIcon from '@/components/CategoryIcon.vue';
 import MonthPaceChart from '@/components/home/MonthPaceChart.vue';
+import PaceBar from '@/components/home/PaceBar.vue';
 import Money from '@/components/Money.vue';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useCountUp } from '@/composables/useCountUp';
 import { usePrivacy } from '@/composables/usePrivacy';
 import type { Direction } from '@/lib/money';
+import { categoryStyle } from '@/lib/categories';
 import { formatMoney } from '@/lib/money';
 import { dashboard } from '@/routes';
 import { index as banks } from '@/routes/banks';
@@ -28,6 +32,7 @@ type Summary = {
     daysInMonth: number;
     elapsedDays: number;
     incomeCents: number;
+    previousTotalCents: number;
     expenseCents: number;
     balanceCents: number;
     dailyAverageCents: number;
@@ -72,18 +77,8 @@ const { hidden } = usePrivacy();
 const balance = useCountUp(() => props.summary.balanceCents);
 const monthName = computed(() => props.monthLabel.split(' ')[0].toLowerCase());
 
-// Category bars use the chart tokens in order; the rest is muted.
-const chartTokens = [
-    '--chart-1',
-    '--chart-2',
-    '--chart-4',
-    '--chart-3',
-    '--chart-5',
-];
-const categoryColor = (name: string, index: number): string =>
-    name === 'Outras'
-        ? 'var(--muted-foreground)'
-        : `var(${chartTokens[index % chartTokens.length]})`;
+// The bar takes the same token color as the category icon.
+const categoryColor = (name: string): string => categoryStyle(name).color;
 
 type Insight = { icon: LucideIcon; tone: string; text: string };
 
@@ -139,13 +134,40 @@ const insights = computed<Insight[]>(() => {
     return list;
 });
 
+const MONTHS = [
+    'janeiro',
+    'fevereiro',
+    'março',
+    'abril',
+    'maio',
+    'junho',
+    'julho',
+    'agosto',
+    'setembro',
+    'outubro',
+    'novembro',
+    'dezembro',
+];
+const previousMonthName = computed(
+    () => MONTHS[Number(props.previousMonth.split('-')[1]) - 1],
+);
+
+const loading = ref(false);
+
 function visit(month: string): void {
     router.get(
         dashboard({ query: { month } }).url,
         {},
-        { preserveScroll: true },
+        {
+            preserveScroll: true,
+            onStart: () => (loading.value = true),
+            onFinish: () => (loading.value = false),
+        },
     );
 }
+
+const filtered = (query: Record<string, string>) =>
+    transactions({ query: { month: props.month, ...query } });
 </script>
 
 <template>
@@ -183,7 +205,18 @@ function visit(month: string): void {
         </div>
 
         <div
-            v-if="!summary.hasData"
+            v-if="loading"
+            class="flex flex-col gap-4"
+            aria-busy="true"
+            aria-label="Carregando o resumo do mês"
+        >
+            <Skeleton class="h-40 w-full" />
+            <Skeleton class="h-24 w-full" />
+            <Skeleton class="h-52 w-full" />
+        </div>
+
+        <div
+            v-else-if="!summary.hasData"
             class="flex flex-col items-center gap-3 rounded-md border border-border bg-card px-6 py-10 text-center"
         >
             <p class="font-medium">Nada registrado em {{ monthName }}</p>
@@ -244,6 +277,15 @@ function visit(month: string): void {
                 </div>
             </section>
 
+            <PaceBar
+                v-if="summary.isCurrent && summary.previousTotalCents > 0"
+                :spent-cents="summary.comparison.currentCents"
+                :reference-cents="summary.previousTotalCents"
+                :elapsed-days="summary.elapsedDays"
+                :days-in-month="summary.daysInMonth"
+                :previous-month-name="previousMonthName"
+            />
+
             <section v-if="insights.length" aria-label="Destaques do mês">
                 <h2
                     class="pb-2 text-[11px] font-medium tracking-[0.08em] text-muted-foreground"
@@ -299,47 +341,69 @@ function visit(month: string): void {
                     ONDE FOI O DINHEIRO
                 </h2>
                 <ul
-                    class="flex flex-col gap-3 rounded-md border border-border bg-card p-4"
+                    class="flex flex-col gap-1 rounded-md border border-border bg-card p-2"
                 >
                     <li
-                        v-for="(category, index) in summary.categories"
+                        v-for="category in summary.categories"
                         :key="category.name"
-                        class="flex flex-col gap-1.5"
                     >
-                        <div
-                            class="flex items-baseline justify-between gap-2 text-sm"
+                        <component
+                            :is="category.name === 'Outras' ? 'div' : Link"
+                            v-bind="
+                                category.name === 'Outras'
+                                    ? {}
+                                    : {
+                                          href: filtered({
+                                              category: category.name,
+                                          }),
+                                      }
+                            "
+                            class="flex gap-3 rounded-md p-2 transition-colors"
+                            :class="{
+                                'hover:bg-accent': category.name !== 'Outras',
+                            }"
                         >
-                            <span class="truncate">{{ category.name }}</span>
-                            <span class="flex shrink-0 items-baseline gap-2">
-                                <span
-                                    class="text-xs text-muted-foreground tabular-nums"
-                                    >{{ category.share }}%</span
+                            <CategoryIcon :category="category.name" size="sm" />
+                            <div class="flex min-w-0 flex-1 flex-col gap-1.5">
+                                <div
+                                    class="flex items-baseline justify-between gap-2 text-sm"
                                 >
-                                <Money
-                                    :cents="category.cents"
-                                    class="font-medium"
-                                />
-                            </span>
-                        </div>
-                        <div
-                            class="h-1.5 overflow-hidden rounded-xs bg-muted"
-                            role="progressbar"
-                            :aria-valuenow="category.share"
-                            aria-valuemin="0"
-                            aria-valuemax="100"
-                            :aria-label="`${category.name}: ${category.share}% dos gastos`"
-                        >
-                            <div
-                                class="h-full rounded-xs"
-                                :style="{
-                                    width: `${Math.max(category.share, 2)}%`,
-                                    background: categoryColor(
-                                        category.name,
-                                        index,
-                                    ),
-                                }"
-                            />
-                        </div>
+                                    <span class="truncate">{{
+                                        category.name
+                                    }}</span>
+                                    <span
+                                        class="flex shrink-0 items-baseline gap-2"
+                                    >
+                                        <span
+                                            class="text-xs text-muted-foreground tabular-nums"
+                                            >{{ category.share }}%</span
+                                        >
+                                        <Money
+                                            :cents="category.cents"
+                                            class="font-medium"
+                                        />
+                                    </span>
+                                </div>
+                                <div
+                                    class="h-1.5 overflow-hidden rounded-xs bg-muted"
+                                    role="progressbar"
+                                    :aria-valuenow="category.share"
+                                    aria-valuemin="0"
+                                    aria-valuemax="100"
+                                    :aria-label="`${category.name}: ${category.share}% dos gastos`"
+                                >
+                                    <div
+                                        class="h-full rounded-xs"
+                                        :style="{
+                                            width: `${Math.max(category.share, 2)}%`,
+                                            background: categoryColor(
+                                                category.name,
+                                            ),
+                                        }"
+                                    />
+                                </div>
+                            </div>
+                        </component>
                     </li>
                 </ul>
             </section>
@@ -350,31 +414,36 @@ function visit(month: string): void {
                 >
                     ONDE MAIS GASTOU
                 </h2>
-                <ol class="rounded-md border border-border bg-card px-4">
+                <ol class="rounded-md border border-border bg-card px-2">
                     <li
                         v-for="(place, index) in summary.places"
                         :key="place.name"
-                        class="flex min-h-12 items-center gap-3 border-b border-border py-2 last:border-b-0"
+                        class="border-b border-border last:border-b-0"
                     >
-                        <span
-                            class="w-4 font-mono text-xs text-muted-foreground tabular-nums"
-                            >{{ index + 1 }}</span
+                        <Link
+                            :href="filtered({ q: place.name })"
+                            class="flex min-h-12 items-center gap-3 rounded-md px-2 py-2 transition-colors hover:bg-accent"
                         >
-                        <div class="flex min-w-0 flex-1 flex-col">
-                            <span class="truncate text-sm font-medium">{{
-                                place.name
-                            }}</span>
-                            <span class="text-xs text-muted-foreground"
-                                >{{ place.count }}
-                                {{
-                                    place.count === 1 ? 'compra' : 'compras'
-                                }}</span
+                            <span
+                                class="w-4 font-mono text-xs text-muted-foreground tabular-nums"
+                                >{{ index + 1 }}</span
                             >
-                        </div>
-                        <Money
-                            :cents="place.cents"
-                            class="text-sm font-medium"
-                        />
+                            <div class="flex min-w-0 flex-1 flex-col">
+                                <span class="truncate text-sm font-medium">{{
+                                    place.name
+                                }}</span>
+                                <span class="text-xs text-muted-foreground"
+                                    >{{ place.count }}
+                                    {{
+                                        place.count === 1 ? 'compra' : 'compras'
+                                    }}</span
+                                >
+                            </div>
+                            <Money
+                                :cents="place.cents"
+                                class="text-sm font-medium"
+                            />
+                        </Link>
                     </li>
                 </ol>
             </section>
@@ -398,6 +467,7 @@ function visit(month: string): void {
                         :key="item.id"
                         class="flex min-h-14 items-center gap-3 border-b border-border py-2 last:border-b-0"
                     >
+                        <CategoryIcon :category="item.category" />
                         <div class="flex min-w-0 flex-1 flex-col gap-0.5">
                             <span class="truncate text-sm font-medium">{{
                                 item.description

@@ -66,6 +66,8 @@ class MonthSummary
             'elapsedDays' => $elapsedDays,
             'incomeCents' => $received,
             'expenseCents' => $spent,
+            // Reference for the pace bar while there is no monthly limit yet.
+            'previousTotalCents' => (int) $previousExpenses->sum('amount_cents'),
             'balanceCents' => $received - $spent,
             'dailyAverageCents' => $elapsedDays > 0 ? intdiv($spentUntilToday, $elapsedDays) : 0,
             'pending' => ['count' => $pending->count(), 'cents' => (int) $pending->sum('amount_cents')],

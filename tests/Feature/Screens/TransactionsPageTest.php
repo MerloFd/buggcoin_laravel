@@ -94,3 +94,22 @@ test('a foreign purchase carries its original amount', function () {
     $this->get('/transactions')->assertInertia(fn (Assert $page) => $page
         ->where('days.0.items.0.original', ['cents' => 999, 'currency' => 'USD']));
 });
+
+test('search and category filters narrow the list and stay in the URL', function () {
+    Transaction::factory()->create(['description' => 'iFood *Restaurante', 'pluggy_category' => 'Alimentação']);
+    Transaction::factory()->create(['description' => 'Uber', 'pluggy_category' => 'Transporte']);
+    Transaction::factory()->create(['description' => '100% off', 'pluggy_category' => 'Compras']);
+
+    $this->get('/transactions?q=ifood')->assertInertia(fn (Assert $page) => $page
+        ->where('search', 'ifood')
+        ->has('days.0.items', 1)
+        ->where('days.0.items.0.description', 'iFood *Restaurante'));
+
+    $this->get('/transactions?category=Transporte')->assertInertia(fn (Assert $page) => $page
+        ->where('category', 'Transporte')
+        ->where('days.0.items.0.description', 'Uber'));
+
+    // "%" is matched literally, not as a wildcard.
+    $this->get('/transactions?q=%25')->assertInertia(fn (Assert $page) => $page
+        ->has('days.0.items', 1));
+});
