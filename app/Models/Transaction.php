@@ -21,7 +21,9 @@ use Illuminate\Support\Carbon;
  * @property TransactionSource $source
  * @property string|null $pluggy_transaction_id
  * @property Direction $direction
- * @property int $amount_cents Always positive; the sign is `direction`.
+ * @property int $amount_cents Always positive; the sign is `direction`. Foreign purchases: charged in BRL.
+ * @property int|null $original_amount_cents Foreign purchases: the amount in original_currency.
+ * @property string|null $original_currency
  * @property Carbon $occurred_on
  * @property string $description
  * @property string|null $pluggy_category
@@ -36,6 +38,8 @@ use Illuminate\Support\Carbon;
     'pluggy_transaction_id',
     'direction',
     'amount_cents',
+    'original_amount_cents',
+    'original_currency',
     'occurred_on',
     'description',
     'pluggy_category',
@@ -61,6 +65,7 @@ class Transaction extends Model
             'direction' => Direction::class,
             'status' => TransactionStatus::class,
             'amount_cents' => 'integer',
+            'original_amount_cents' => 'integer',
             'occurred_on' => 'date',
         ];
     }

@@ -13,7 +13,7 @@
 
 **Janela de busca.** Todo sync busca os últimos 90 dias por data (`dateFrom`), sem `dateTo`, para incluir parcelas e agendamentos futuros. Isso pega transações que chegam atrasadas com data antiga e as que mudam de pendente para efetivada. Rodar de novo não duplica, por causa da idempotência.
 
-**Idempotência.** Índice único em `transactions.pluggy_transaction_id`. Quando chega um id desconhecido, o sync procura um gêmeo na mesma conta: mesma data, valor e direção, status diferente e descrição pelo menos 70% parecida, cujo id não veio nesta leitura. Achou: a linha existente adota o id novo, sem criar outra. Uma linha efetivada nunca volta a pendente. Upsert atualiza `status`, `amount_cents`, `description`, `occurred_on` e `pluggy_category`, mas nunca toca em campos que o usuário editou (categoria própria, `merged_into_id`, `is_transfer`, que chegam em mudanças futuras).
+**Idempotência.** Índice único em `transactions.pluggy_transaction_id`. Quando chega um id desconhecido, o sync procura um gêmeo na mesma conta: mesma data, valor e direção, status diferente e descrição parecida (uma contém a outra, ou 70% de semelhança), cujo id não veio nesta leitura. Achou: a linha existente adota o id novo, sem criar outra. Uma linha efetivada nunca volta a pendente. Upsert atualiza `status`, `amount_cents`, `description`, `occurred_on` e `pluggy_category`, mas nunca toca em campos que o usuário editou (categoria própria, `merged_into_id`, `is_transfer`, que chegam em mudanças futuras).
 
 **Colunas só do necessário.** A migration de `transactions` nesta mudança cria só o que o sync e a lista usam. `category_id`, `is_transfer`, `merged_into_id`, `bill_id` e as colunas de parcela entram nas mudanças que as usam, cada uma com a sua migration.
 

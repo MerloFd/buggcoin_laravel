@@ -22,6 +22,7 @@ beforeEach(function () {
         'client_secret' => 'test-client-secret',
     ]);
     $this->travelTo('2026-11-16 10:00:00');
+    $GLOBALS['pluggy_faked'] = false;
 });
 
 /**
@@ -30,13 +31,23 @@ beforeEach(function () {
  */
 function fakePluggy(array $transactions, ?array $accounts = null, array $item = []): void
 {
-    $accounts ??= [pluggyAccount()];
+    // Http::fake keeps the first matching stub, so later calls only swap what it returns.
+    $GLOBALS['pluggy'] = [
+        'item' => array_merge(['id' => 'item', 'status' => 'UPDATED'], $item),
+        'accounts' => $accounts ?? [pluggyAccount()],
+        'transactions' => $transactions,
+    ];
 
+    if ($GLOBALS['pluggy_faked'] ?? false) {
+        return;
+    }
+
+    $GLOBALS['pluggy_faked'] = true;
     Http::fake([
         '*/auth' => Http::response(['apiKey' => 'key-1']),
-        '*/items/*' => Http::response(array_merge(['id' => 'item', 'status' => 'UPDATED'], $item)),
-        '*/accounts*' => Http::response(['page' => 1, 'totalPages' => 1, 'results' => $accounts]),
-        '*/v2/transactions*' => Http::response(['results' => $transactions, 'next' => null]),
+        '*/items/*' => fn () => Http::response($GLOBALS['pluggy']['item']),
+        '*/accounts*' => fn () => Http::response(['page' => 1, 'totalPages' => 1, 'results' => $GLOBALS['pluggy']['accounts']]),
+        '*/v2/transactions*' => fn () => Http::response(['results' => $GLOBALS['pluggy']['transactions'], 'next' => null]),
     ]);
 }
 

@@ -1,8 +1,6 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+// Meu Pluggy refreshes every 24 hours; every 4 hours picks a change up within the day.
+Schedule::command('bank:sync')->everyFourHours()->withoutOverlapping();
