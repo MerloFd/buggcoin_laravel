@@ -258,8 +258,10 @@ const iconButton =
                 </div>
 
                 <div class="flex h-14 items-center gap-3 px-4 lg:h-16 lg:px-10">
+                    <!-- On phones the bottom bar already shows the page; the month switch needs the room. -->
                     <h1
                         class="min-w-0 truncate font-display text-[22px] leading-7 font-semibold"
+                        :class="{ 'max-lg:sr-only': props.month }"
                     >
                         {{ props.title ?? 'BuggCoin' }}
                     </h1>
