@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\BankController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\SearchController;
 use App\Http\Controllers\TransactionController;
 use Illuminate\Support\Facades\Route;
 
@@ -13,6 +14,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('commitments', 'commitments/Index')->name('commitments.index');
 
     Route::get('transactions', [TransactionController::class, 'index'])->name('transactions.index');
+    Route::get('search', SearchController::class)->name('search');
 
     Route::get('banks', [BankController::class, 'index'])->name('banks.index');
     Route::post('banks', [BankController::class, 'store'])->name('banks.store');

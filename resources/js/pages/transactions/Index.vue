@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Form, Head, Link, router } from '@inertiajs/vue3';
+import { Form, Head, Link, router, setLayoutProps } from '@inertiajs/vue3';
 import {
     ChevronLeft,
     ChevronRight,
@@ -11,7 +11,7 @@ import {
     X,
 } from '@lucide/vue';
 import { useDebounceFn } from '@vueuse/core';
-import { computed, onUnmounted, ref } from 'vue';
+import { computed, onUnmounted, ref, watchEffect } from 'vue';
 import CategoryIcon from '@/components/CategoryIcon.vue';
 import Money from '@/components/Money.vue';
 import { Button } from '@/components/ui/button';
@@ -131,6 +131,27 @@ const detailOpen = computed({
     },
 });
 
+const hrefFor = (month: string): string =>
+    index({
+        query: {
+            month,
+            source: props.source === 'all' ? undefined : props.source,
+            q: props.search || undefined,
+            category: props.category || undefined,
+        },
+    }).url;
+
+watchEffect(() =>
+    setLayoutProps({
+        title: 'Transações',
+        month: {
+            label: props.monthLabel,
+            previousHref: hrefFor(props.previousMonth),
+            nextHref: props.nextMonth ? hrefFor(props.nextMonth) : null,
+        },
+    }),
+);
+
 const stopRetry = router.on('navigate', () => (failed.value = false));
 onUnmounted(stopRetry);
 </script>
@@ -139,36 +160,6 @@ onUnmounted(stopRetry);
     <Head title="Transações" />
 
     <div class="flex flex-col gap-4 lg:mx-auto lg:max-w-3xl">
-        <div class="flex h-11 items-center justify-between">
-            <h1 class="font-display text-[22px] leading-7 font-semibold">
-                Transações
-            </h1>
-            <div class="flex items-center">
-                <button
-                    type="button"
-                    class="flex size-11 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
-                    aria-label="Mês anterior"
-                    @click="visit(previousMonth, source)"
-                >
-                    <ChevronLeft class="size-5" />
-                </button>
-                <span
-                    class="min-w-[9.5rem] text-center text-sm font-medium tabular-nums"
-                    aria-live="polite"
-                    >{{ monthLabel }}</span
-                >
-                <button
-                    type="button"
-                    class="flex size-11 items-center justify-center rounded-md text-muted-foreground hover:text-foreground disabled:opacity-30"
-                    aria-label="Próximo mês"
-                    :disabled="nextMonth === null"
-                    @click="nextMonth && visit(nextMonth, source)"
-                >
-                    <ChevronRight class="size-5" />
-                </button>
-            </div>
-        </div>
-
         <label class="relative block">
             <span class="sr-only">Buscar transação</span>
             <Search

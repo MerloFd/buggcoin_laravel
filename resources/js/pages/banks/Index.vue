@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Form, Head, router, usePoll } from '@inertiajs/vue3';
+import { Form, Head, router, setLayoutProps, usePoll } from '@inertiajs/vue3';
 import { Info, Plus, RefreshCw } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import InputError from '@/components/InputError.vue';
@@ -32,6 +32,8 @@ type Connection = {
 };
 
 const props = defineProps<{ connections: Connection[] }>();
+
+setLayoutProps({ title: 'Bancos', month: null });
 
 // What each failure code means for the user, and what to do about it.
 const failures: Record<string, string> = {
@@ -128,12 +130,6 @@ function toggleSync(connection: Connection): void {
     <Head title="Bancos" />
 
     <div class="flex flex-col gap-4 lg:mx-auto lg:max-w-3xl">
-        <h1
-            class="flex h-11 items-center font-display text-[22px] font-semibold"
-        >
-            Bancos
-        </h1>
-
         <p class="text-sm leading-5 text-muted-foreground">
             Suas contas conectadas pelo Open Finance via Meu Pluggy. As
             transações entram sozinhas; o lançamento manual continua disponível.

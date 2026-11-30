@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\MonthSummary;
+use App\Actions\UpcomingItems;
 use App\Http\Controllers\Concerns\ReadsMonth;
 use App\Models\BankConnection;
 use App\Models\Transaction;
@@ -15,7 +16,7 @@ class DashboardController extends Controller
 {
     use ReadsMonth;
 
-    public function index(Request $request, MonthSummary $summary): Response
+    public function index(Request $request, MonthSummary $summary, UpcomingItems $upcoming): Response
     {
         $currentMonth = Carbon::today()->startOfMonth();
         $month = $this->month($request->query('month')) ?? $currentMonth;
@@ -27,6 +28,8 @@ class DashboardController extends Controller
             'nextMonth' => $month->lt($currentMonth) ? $month->copy()->addMonth()->format('Y-m') : null,
             'hasConnections' => BankConnection::query()->exists(),
             'summary' => $summary->handle($month),
+            // Only meaningful while looking at the current month.
+            'upcoming' => $month->isSameMonth($currentMonth) ? $upcoming->handle() : [],
             'recent' => Transaction::query()
                 ->inMonth($month)
                 ->orderByDesc('occurred_on')

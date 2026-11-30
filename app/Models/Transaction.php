@@ -88,9 +88,8 @@ class Transaction extends Model
     {
         $month ??= Carbon::now();
 
-        return $query->whereBetween('occurred_on', [
-            $month->copy()->startOfMonth()->toDateString(),
-            $month->copy()->endOfMonth()->toDateString(),
-        ]);
+        // whereDate: compares the day only, the same on MySQL and SQLite.
+        return $query->whereDate('occurred_on', '>=', $month->copy()->startOfMonth()->toDateString())
+            ->whereDate('occurred_on', '<=', $month->copy()->endOfMonth()->toDateString());
     }
 }

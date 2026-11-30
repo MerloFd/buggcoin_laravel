@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\MonthSummary;
+use App\Actions\UpcomingItems;
 use App\Models\Account;
 use App\Models\Transaction;
 use App\Models\User;
@@ -129,4 +130,36 @@ test('the Início page renders the summary and the recent list', function () {
         ->where('summary.hasData', true)
         ->where('recent.0.description', 'iFood')
         ->where('nextMonth', null));
+});
+
+test('upcoming lists the open card bill and probable monthly repeats', function () {
+    $card = Account::factory()->creditCard()->create(['name' => 'Cartão Alfa', 'balance_cents' => 187642]);
+    // Rent on the 8th every month: November 8 already happened, so the next is December 8 (within 30 days).
+    spend(220000, '2026-09-08', 'Moradia', 'Aluguel');
+    spend(220000, '2026-10-08', 'Moradia', 'Aluguel');
+    spend(220000, '2026-11-08', 'Moradia', 'Aluguel');
+    // Netflix on the 20th of the last two months: probable on November 20.
+    spend(5590, '2026-09-20', 'Assinaturas', 'Netflix');
+    spend(5590, '2026-10-20', 'Assinaturas', 'Netflix');
+    // A one-off purchase is never a repeat.
+    spend(9900, '2026-10-21', 'Compras', 'Amazon');
+
+    $items = app(UpcomingItems::class)->handle();
+
+    expect($items[0])->toMatchArray(['kind' => 'bill', 'description' => 'Fatura Cartão Alfa', 'cents' => 187642])
+        ->and(collect($items)->where('kind', 'probable')->pluck('description', 'date')->all())
+        ->toBe(['2026-11-20' => 'Netflix', '2026-12-08' => 'Aluguel']);
+});
+
+test('the palette search finds transactions by description', function () {
+    $this->actingAs(User::factory()->create());
+    spend(5290, '2026-11-15', 'Alimentação', 'iFood *Restaurante');
+    spend(1200, '2026-11-14', 'Transporte', 'Uber');
+
+    $this->getJson('/search?q=ifood')->assertOk()
+        ->assertJsonCount(1, 'results')
+        ->assertJsonPath('results.0.description', 'iFood *Restaurante')
+        ->assertJsonPath('results.0.month', '2026-11');
+
+    $this->getJson('/search?q=i')->assertJsonCount(0, 'results');
 });

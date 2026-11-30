@@ -1,16 +1,19 @@
 <script setup lang="ts">
+import type { PageHeader } from '@/composables/useShell';
 import AppMobileLayout from '@/layouts/app/AppMobileLayout.vue';
 import type { BreadcrumbItem } from '@/types';
 
-// Breadcrumbs are kept in the signature for the settings pages; the mobile layout
-// navigates with the bottom bar instead.
-defineProps<{
-    breadcrumbs?: BreadcrumbItem[];
-}>();
+// Pages fill the header with setLayoutProps({ title, month }). Breadcrumbs stay in
+// the signature for the settings pages; navigation is the sidebar / bottom bar.
+defineProps<
+    PageHeader & {
+        breadcrumbs?: BreadcrumbItem[];
+    }
+>();
 </script>
 
 <template>
-    <AppMobileLayout>
+    <AppMobileLayout :title="title" :month="month">
         <slot />
     </AppMobileLayout>
 </template>

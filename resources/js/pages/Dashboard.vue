@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link, router, setLayoutProps } from '@inertiajs/vue3';
 import type { LucideIcon } from '@lucide/vue';
 import {
     ChevronLeft,
@@ -9,8 +9,9 @@ import {
     PieChart,
     TrendingDown,
     TrendingUp,
+    CreditCard,
 } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { computed, onUnmounted, ref, watchEffect } from 'vue';
 import CategoryIcon from '@/components/CategoryIcon.vue';
 import MonthPaceChart from '@/components/home/MonthPaceChart.vue';
 import PaceBar from '@/components/home/PaceBar.vue';
@@ -55,13 +56,21 @@ type Summary = {
     }[];
 };
 
-const props = defineProps<{
+type Props = {
     month: string;
     monthLabel: string;
     previousMonth: string;
     nextMonth: string | null;
     hasConnections: boolean;
     summary: Summary;
+    upcoming: {
+        kind: 'bill' | 'scheduled' | 'probable';
+        description: string;
+        date: string | null;
+        cents: number;
+        direction: Direction;
+        category: string | null;
+    }[];
     recent: {
         id: number;
         description: string;
@@ -71,7 +80,9 @@ const props = defineProps<{
         amountCents: number;
         status: 'posted' | 'pending';
     }[];
-}>();
+};
+
+const props = defineProps<Props>();
 
 const { hidden } = usePrivacy();
 const balance = useCountUp(() => props.summary.balanceCents);
@@ -154,17 +165,45 @@ const previousMonthName = computed(
 
 const loading = ref(false);
 
-function visit(month: string): void {
-    router.get(
-        dashboard({ query: { month } }).url,
-        {},
-        {
-            preserveScroll: true,
-            onStart: () => (loading.value = true),
-            onFinish: () => (loading.value = false),
-        },
-    );
+function upcomingLabel(item: Props['upcoming'][number]): string {
+    if (item.kind === 'bill') {
+        return 'Fatura em aberto';
+    }
+
+    const [, m, d] = (item.date ?? '').split('-');
+    const when = `${d}/${m}`;
+
+    return item.kind === 'probable'
+        ? `Provável em ${when}`
+        : `Agendado para ${when}`;
 }
+
+// The header shows the title and the month switch.
+watchEffect(() =>
+    setLayoutProps({
+        title: 'Início',
+        month: {
+            label: props.monthLabel,
+            previousHref: dashboard({ query: { month: props.previousMonth } })
+                .url,
+            nextHref: props.nextMonth
+                ? dashboard({ query: { month: props.nextMonth } }).url
+                : null,
+        },
+    }),
+);
+
+// Skeleton while another month of Início loads.
+const stopStart = router.on('start', (event) => {
+    if (event.detail.visit.url.pathname === dashboard().url) {
+        loading.value = true;
+    }
+});
+const stopFinish = router.on('finish', () => (loading.value = false));
+onUnmounted(() => {
+    stopStart();
+    stopFinish();
+});
 
 const filtered = (query: Record<string, string>) =>
     transactions({ query: { month: props.month, ...query } });
@@ -174,36 +213,6 @@ const filtered = (query: Record<string, string>) =>
     <Head title="Início" />
 
     <div class="flex flex-col gap-6">
-        <div class="flex h-11 items-center justify-between">
-            <h1 class="font-display text-[22px] leading-7 font-semibold">
-                Início
-            </h1>
-            <div class="flex items-center">
-                <button
-                    type="button"
-                    class="flex size-11 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
-                    aria-label="Mês anterior"
-                    @click="visit(previousMonth)"
-                >
-                    <ChevronLeft class="size-5" />
-                </button>
-                <span
-                    class="min-w-[9.5rem] text-center text-sm font-medium"
-                    aria-live="polite"
-                    >{{ monthLabel }}</span
-                >
-                <button
-                    type="button"
-                    class="flex size-11 items-center justify-center rounded-md text-muted-foreground hover:text-foreground disabled:opacity-30"
-                    aria-label="Próximo mês"
-                    :disabled="nextMonth === null"
-                    @click="nextMonth && visit(nextMonth)"
-                >
-                    <ChevronRight class="size-5" />
-                </button>
-            </div>
-        </div>
-
         <div
             v-if="loading"
             class="flex flex-col gap-4"
@@ -292,6 +301,50 @@ const filtered = (query: Record<string, string>) =>
                     :days-in-month="summary.daysInMonth"
                     :previous-month-name="previousMonthName"
                 />
+
+                <section v-if="upcoming.length" aria-label="O que vem aí">
+                    <h2
+                        class="pb-2 text-[11px] font-medium tracking-[0.08em] text-muted-foreground"
+                    >
+                        O QUE VEM AÍ · PRÓXIMOS 30 DIAS
+                    </h2>
+                    <ul class="rounded-md border border-border bg-card px-4">
+                        <li
+                            v-for="(item, index) in upcoming.slice(0, 6)"
+                            :key="index"
+                            class="flex min-h-14 items-center gap-3 border-b border-border py-2 last:border-b-0"
+                        >
+                            <span
+                                v-if="item.kind === 'bill'"
+                                class="flex size-9 shrink-0 items-center justify-center rounded-md bg-secondary"
+                                aria-hidden="true"
+                            >
+                                <CreditCard class="size-4 text-amber" />
+                            </span>
+                            <CategoryIcon v-else :category="item.category" />
+                            <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+                                <span class="truncate text-sm font-medium">{{
+                                    item.description
+                                }}</span>
+                                <span class="text-xs text-muted-foreground">{{
+                                    upcomingLabel(item)
+                                }}</span>
+                            </div>
+                            <Money
+                                :cents="item.cents"
+                                :direction="item.direction"
+                                class="text-sm font-medium"
+                                :class="{
+                                    'opacity-70': item.kind === 'probable',
+                                }"
+                            />
+                        </li>
+                    </ul>
+                    <p class="pt-1.5 text-[11px] text-muted-foreground">
+                        "Provável" vem do seu histórico: algo que se repetiu nos
+                        últimos meses no mesmo dia. Não entra em nenhum total.
+                    </p>
+                </section>
 
                 <section v-if="insights.length" aria-label="Destaques do mês">
                     <h2

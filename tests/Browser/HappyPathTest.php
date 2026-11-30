@@ -44,7 +44,7 @@ test('privacy mode hides every amount', function () {
 
     visit('/transactions')->on()->iPhone14Pro()->inDarkMode()
         ->assertSee('R$')
-        ->click('header [aria-label="Ocultar valores"]')
+        ->click('[data-test="privacy-mobile"]')
         ->assertSee('R$ ••••')
         ->assertNoJavaScriptErrors()
         ->screenshot(filename: 'transactions-private');
