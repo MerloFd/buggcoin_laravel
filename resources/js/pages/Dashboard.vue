@@ -234,267 +234,294 @@ const filtered = (query: Record<string, string>) =>
             </Button>
         </div>
 
-        <template v-else>
-            <section
-                class="flex flex-col gap-3 rounded-md border border-border bg-card p-4"
-                aria-label="Saldo do mês"
-            >
-                <p
-                    class="text-[11px] font-medium tracking-[0.08em] text-muted-foreground"
+        <!-- Desktop: summary on the left, chart and lists on the right. -->
+        <div
+            v-else
+            class="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start"
+        >
+            <div class="flex flex-col gap-6 lg:col-span-5">
+                <section
+                    class="flex flex-col gap-3 rounded-md border border-border bg-card p-4"
+                    aria-label="Saldo do mês"
                 >
-                    SALDO DE {{ monthName.toUpperCase() }}
-                </p>
-                <p
-                    class="font-display text-[40px] leading-[44px] font-bold tabular-nums"
-                    :class="{
-                        'text-expense': summary.balanceCents < 0 && !hidden,
-                    }"
-                >
-                    <span v-if="hidden">R$ ••••</span>
-                    <span v-else>{{ formatMoney(balance) }}</span>
-                </p>
-                <div class="grid grid-cols-2 gap-3 border-t border-border pt-3">
-                    <div class="flex flex-col gap-0.5">
-                        <span class="text-xs text-muted-foreground"
-                            >Entradas</span
-                        >
-                        <Money
-                            :cents="summary.incomeCents"
-                            direction="in"
-                            class="text-sm font-medium"
-                        />
-                    </div>
-                    <div class="flex flex-col gap-0.5">
-                        <span class="text-xs text-muted-foreground"
-                            >Saídas</span
-                        >
-                        <Money
-                            :cents="summary.expenseCents"
-                            direction="out"
-                            class="text-sm font-medium"
-                        />
-                    </div>
-                </div>
-            </section>
-
-            <PaceBar
-                v-if="summary.isCurrent && summary.previousTotalCents > 0"
-                :spent-cents="summary.comparison.currentCents"
-                :reference-cents="summary.previousTotalCents"
-                :elapsed-days="summary.elapsedDays"
-                :days-in-month="summary.daysInMonth"
-                :previous-month-name="previousMonthName"
-            />
-
-            <section v-if="insights.length" aria-label="Destaques do mês">
-                <h2
-                    class="pb-2 text-[11px] font-medium tracking-[0.08em] text-muted-foreground"
-                >
-                    DESTAQUES
-                </h2>
-                <ul class="flex flex-col gap-2">
-                    <li
-                        v-for="(insight, index) in insights"
-                        :key="index"
-                        class="flex gap-3 rounded-md border border-border bg-card p-3"
-                    >
-                        <component
-                            :is="insight.icon"
-                            class="mt-0.5 size-4 shrink-0"
-                            :class="insight.tone"
-                            aria-hidden="true"
-                        />
-                        <p class="text-sm leading-5">{{ insight.text }}</p>
-                    </li>
-                </ul>
-            </section>
-
-            <section
-                class="flex flex-col gap-3 rounded-md border border-border bg-card p-4"
-                aria-label="Ritmo do mês"
-            >
-                <div class="flex items-baseline justify-between gap-2">
-                    <h2
+                    <p
                         class="text-[11px] font-medium tracking-[0.08em] text-muted-foreground"
                     >
-                        RITMO DO MÊS
-                    </h2>
-                    <span class="text-xs text-muted-foreground"
-                        >média de
-                        <Money :cents="summary.dailyAverageCents" />/dia</span
+                        SALDO DE {{ monthName.toUpperCase() }}
+                    </p>
+                    <p
+                        class="font-display text-[40px] leading-[44px] font-bold tabular-nums"
+                        :class="{
+                            'text-expense': summary.balanceCents < 0 && !hidden,
+                        }"
                     >
-                </div>
-                <MonthPaceChart
-                    :days="summary.daily"
-                    :elapsed-days="summary.elapsedDays"
-                    :is-current="summary.isCurrent"
-                />
-            </section>
+                        <span v-if="hidden">R$ ••••</span>
+                        <span v-else>{{ formatMoney(balance) }}</span>
+                    </p>
+                    <div
+                        class="grid grid-cols-2 gap-3 border-t border-border pt-3"
+                    >
+                        <div class="flex flex-col gap-0.5">
+                            <span class="text-xs text-muted-foreground"
+                                >Entradas</span
+                            >
+                            <Money
+                                :cents="summary.incomeCents"
+                                direction="in"
+                                class="text-sm font-medium"
+                            />
+                        </div>
+                        <div class="flex flex-col gap-0.5">
+                            <span class="text-xs text-muted-foreground"
+                                >Saídas</span
+                            >
+                            <Money
+                                :cents="summary.expenseCents"
+                                direction="out"
+                                class="text-sm font-medium"
+                            />
+                        </div>
+                    </div>
+                </section>
 
-            <section
-                v-if="summary.categories.length"
-                aria-label="Gastos por categoria"
-            >
-                <h2
-                    class="pb-2 text-[11px] font-medium tracking-[0.08em] text-muted-foreground"
-                >
-                    ONDE FOI O DINHEIRO
-                </h2>
-                <ul
-                    class="flex flex-col gap-1 rounded-md border border-border bg-card p-2"
-                >
-                    <li
-                        v-for="category in summary.categories"
-                        :key="category.name"
+                <PaceBar
+                    v-if="summary.isCurrent && summary.previousTotalCents > 0"
+                    :spent-cents="summary.comparison.currentCents"
+                    :reference-cents="summary.previousTotalCents"
+                    :elapsed-days="summary.elapsedDays"
+                    :days-in-month="summary.daysInMonth"
+                    :previous-month-name="previousMonthName"
+                />
+
+                <section v-if="insights.length" aria-label="Destaques do mês">
+                    <h2
+                        class="pb-2 text-[11px] font-medium tracking-[0.08em] text-muted-foreground"
                     >
-                        <component
-                            :is="category.name === 'Outras' ? 'div' : Link"
-                            v-bind="
-                                category.name === 'Outras'
-                                    ? {}
-                                    : {
-                                          href: filtered({
-                                              category: category.name,
-                                          }),
-                                      }
-                            "
-                            class="flex gap-3 rounded-md p-2 transition-colors"
-                            :class="{
-                                'hover:bg-accent': category.name !== 'Outras',
-                            }"
+                        DESTAQUES
+                    </h2>
+                    <ul class="flex flex-col gap-2">
+                        <li
+                            v-for="(insight, index) in insights"
+                            :key="index"
+                            class="flex gap-3 rounded-md border border-border bg-card p-3"
                         >
-                            <CategoryIcon :category="category.name" size="sm" />
-                            <div class="flex min-w-0 flex-1 flex-col gap-1.5">
+                            <component
+                                :is="insight.icon"
+                                class="mt-0.5 size-4 shrink-0"
+                                :class="insight.tone"
+                                aria-hidden="true"
+                            />
+                            <p class="text-sm leading-5">{{ insight.text }}</p>
+                        </li>
+                    </ul>
+                </section>
+            </div>
+
+            <div class="flex flex-col gap-6 lg:col-span-7">
+                <section
+                    class="flex flex-col gap-3 rounded-md border border-border bg-card p-4"
+                    aria-label="Ritmo do mês"
+                >
+                    <div class="flex items-baseline justify-between gap-2">
+                        <h2
+                            class="text-[11px] font-medium tracking-[0.08em] text-muted-foreground"
+                        >
+                            RITMO DO MÊS
+                        </h2>
+                        <span class="text-xs text-muted-foreground"
+                            >média de
+                            <Money
+                                :cents="summary.dailyAverageCents"
+                            />/dia</span
+                        >
+                    </div>
+                    <MonthPaceChart
+                        :days="summary.daily"
+                        :elapsed-days="summary.elapsedDays"
+                        :is-current="summary.isCurrent"
+                    />
+                </section>
+
+                <section
+                    v-if="summary.categories.length"
+                    aria-label="Gastos por categoria"
+                >
+                    <h2
+                        class="pb-2 text-[11px] font-medium tracking-[0.08em] text-muted-foreground"
+                    >
+                        ONDE FOI O DINHEIRO
+                    </h2>
+                    <ul
+                        class="flex flex-col gap-1 rounded-md border border-border bg-card p-2"
+                    >
+                        <li
+                            v-for="category in summary.categories"
+                            :key="category.name"
+                        >
+                            <component
+                                :is="category.name === 'Outras' ? 'div' : Link"
+                                v-bind="
+                                    category.name === 'Outras'
+                                        ? {}
+                                        : {
+                                              href: filtered({
+                                                  category: category.name,
+                                              }),
+                                          }
+                                "
+                                class="flex gap-3 rounded-md p-2 transition-colors"
+                                :class="{
+                                    'hover:bg-accent':
+                                        category.name !== 'Outras',
+                                }"
+                            >
+                                <CategoryIcon
+                                    :category="category.name"
+                                    size="sm"
+                                />
                                 <div
-                                    class="flex items-baseline justify-between gap-2 text-sm"
-                                >
-                                    <span class="truncate">{{
-                                        category.name
-                                    }}</span>
-                                    <span
-                                        class="flex shrink-0 items-baseline gap-2"
-                                    >
-                                        <span
-                                            class="text-xs text-muted-foreground tabular-nums"
-                                            >{{ category.share }}%</span
-                                        >
-                                        <Money
-                                            :cents="category.cents"
-                                            class="font-medium"
-                                        />
-                                    </span>
-                                </div>
-                                <div
-                                    class="h-1.5 overflow-hidden rounded-xs bg-muted"
-                                    role="progressbar"
-                                    :aria-valuenow="category.share"
-                                    aria-valuemin="0"
-                                    aria-valuemax="100"
-                                    :aria-label="`${category.name}: ${category.share}% dos gastos`"
+                                    class="flex min-w-0 flex-1 flex-col gap-1.5"
                                 >
                                     <div
-                                        class="h-full rounded-xs"
-                                        :style="{
-                                            width: `${Math.max(category.share, 2)}%`,
-                                            background: categoryColor(
-                                                category.name,
-                                            ),
-                                        }"
-                                    />
+                                        class="flex items-baseline justify-between gap-2 text-sm"
+                                    >
+                                        <span class="truncate">{{
+                                            category.name
+                                        }}</span>
+                                        <span
+                                            class="flex shrink-0 items-baseline gap-2"
+                                        >
+                                            <span
+                                                class="text-xs text-muted-foreground tabular-nums"
+                                                >{{ category.share }}%</span
+                                            >
+                                            <Money
+                                                :cents="category.cents"
+                                                class="font-medium"
+                                            />
+                                        </span>
+                                    </div>
+                                    <div
+                                        class="h-1.5 overflow-hidden rounded-xs bg-muted"
+                                        role="progressbar"
+                                        :aria-valuenow="category.share"
+                                        aria-valuemin="0"
+                                        aria-valuemax="100"
+                                        :aria-label="`${category.name}: ${category.share}% dos gastos`"
+                                    >
+                                        <div
+                                            class="h-full rounded-xs"
+                                            :style="{
+                                                width: `${Math.max(category.share, 2)}%`,
+                                                background: categoryColor(
+                                                    category.name,
+                                                ),
+                                            }"
+                                        />
+                                    </div>
                                 </div>
-                            </div>
-                        </component>
-                    </li>
-                </ul>
-            </section>
+                            </component>
+                        </li>
+                    </ul>
+                </section>
 
-            <section v-if="summary.places.length" aria-label="Onde mais gastou">
-                <h2
-                    class="pb-2 text-[11px] font-medium tracking-[0.08em] text-muted-foreground"
+                <section
+                    v-if="summary.places.length"
+                    aria-label="Onde mais gastou"
                 >
-                    ONDE MAIS GASTOU
-                </h2>
-                <ol class="rounded-md border border-border bg-card px-2">
-                    <li
-                        v-for="(place, index) in summary.places"
-                        :key="place.name"
-                        class="border-b border-border last:border-b-0"
+                    <h2
+                        class="pb-2 text-[11px] font-medium tracking-[0.08em] text-muted-foreground"
                     >
-                        <Link
-                            :href="filtered({ q: place.name })"
-                            class="flex min-h-12 items-center gap-3 rounded-md px-2 py-2 transition-colors hover:bg-accent"
+                        ONDE MAIS GASTOU
+                    </h2>
+                    <ol class="rounded-md border border-border bg-card px-2">
+                        <li
+                            v-for="(place, index) in summary.places"
+                            :key="place.name"
+                            class="border-b border-border last:border-b-0"
                         >
-                            <span
-                                class="w-4 font-mono text-xs text-muted-foreground tabular-nums"
-                                >{{ index + 1 }}</span
+                            <Link
+                                :href="filtered({ q: place.name })"
+                                class="flex min-h-12 items-center gap-3 rounded-md px-2 py-2 transition-colors hover:bg-accent"
                             >
-                            <div class="flex min-w-0 flex-1 flex-col">
+                                <span
+                                    class="w-4 font-mono text-xs text-muted-foreground tabular-nums"
+                                    >{{ index + 1 }}</span
+                                >
+                                <div class="flex min-w-0 flex-1 flex-col">
+                                    <span
+                                        class="truncate text-sm font-medium"
+                                        >{{ place.name }}</span
+                                    >
+                                    <span class="text-xs text-muted-foreground"
+                                        >{{ place.count }}
+                                        {{
+                                            place.count === 1
+                                                ? 'compra'
+                                                : 'compras'
+                                        }}</span
+                                    >
+                                </div>
+                                <Money
+                                    :cents="place.cents"
+                                    class="text-sm font-medium"
+                                />
+                            </Link>
+                        </li>
+                    </ol>
+                </section>
+
+                <section aria-label="Transações recentes">
+                    <div class="flex items-center justify-between pb-1">
+                        <h2
+                            class="text-[11px] font-medium tracking-[0.08em] text-muted-foreground"
+                        >
+                            RECENTES
+                        </h2>
+                        <Link
+                            :href="transactions({ query: { month } })"
+                            class="flex min-h-11 items-center text-sm font-medium text-primary"
+                            >Ver todas</Link
+                        >
+                    </div>
+                    <ul class="rounded-md border border-border bg-card px-4">
+                        <li
+                            v-for="item in recent"
+                            :key="item.id"
+                            class="flex min-h-14 items-center gap-3 border-b border-border py-2 last:border-b-0"
+                        >
+                            <CategoryIcon :category="item.category" />
+                            <div class="flex min-w-0 flex-1 flex-col gap-0.5">
                                 <span class="truncate text-sm font-medium">{{
-                                    place.name
+                                    item.description
                                 }}</span>
                                 <span class="text-xs text-muted-foreground"
-                                    >{{ place.count }}
-                                    {{
-                                        place.count === 1 ? 'compra' : 'compras'
+                                    >{{ item.date
+                                    }}{{
+                                        item.category
+                                            ? ` · ${item.category}`
+                                            : ''
+                                    }}{{
+                                        item.status === 'pending'
+                                            ? ' · pendente'
+                                            : ''
                                     }}</span
                                 >
                             </div>
                             <Money
-                                :cents="place.cents"
+                                :cents="item.amountCents"
+                                :direction="item.direction"
                                 class="text-sm font-medium"
                             />
-                        </Link>
-                    </li>
-                </ol>
-            </section>
+                        </li>
+                    </ul>
+                </section>
 
-            <section aria-label="Transações recentes">
-                <div class="flex items-center justify-between pb-1">
-                    <h2
-                        class="text-[11px] font-medium tracking-[0.08em] text-muted-foreground"
-                    >
-                        RECENTES
-                    </h2>
-                    <Link
-                        :href="transactions({ query: { month } })"
-                        class="flex min-h-11 items-center text-sm font-medium text-primary"
-                        >Ver todas</Link
-                    >
-                </div>
-                <ul class="rounded-md border border-border bg-card px-4">
-                    <li
-                        v-for="item in recent"
-                        :key="item.id"
-                        class="flex min-h-14 items-center gap-3 border-b border-border py-2 last:border-b-0"
-                    >
-                        <CategoryIcon :category="item.category" />
-                        <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-                            <span class="truncate text-sm font-medium">{{
-                                item.description
-                            }}</span>
-                            <span class="text-xs text-muted-foreground"
-                                >{{ item.date
-                                }}{{ item.category ? ` · ${item.category}` : ''
-                                }}{{
-                                    item.status === 'pending'
-                                        ? ' · pendente'
-                                        : ''
-                                }}</span
-                            >
-                        </div>
-                        <Money
-                            :cents="item.amountCents"
-                            :direction="item.direction"
-                            class="text-sm font-medium"
-                        />
-                    </li>
-                </ul>
-            </section>
-
-            <p class="text-xs leading-5 text-muted-foreground">
-                Transferências entre suas contas e pagamento de fatura ficam
-                fora dos totais, para nenhum gasto contar duas vezes.
-            </p>
-        </template>
+                <p class="text-xs leading-5 text-muted-foreground">
+                    Transferências entre suas contas e pagamento de fatura ficam
+                    fora dos totais, para nenhum gasto contar duas vezes.
+                </p>
+            </div>
+        </div>
     </div>
 </template>

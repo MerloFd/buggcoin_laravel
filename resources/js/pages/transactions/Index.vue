@@ -138,7 +138,7 @@ onUnmounted(stopRetry);
 <template>
     <Head title="Transações" />
 
-    <div class="flex flex-col gap-4">
+    <div class="flex flex-col gap-4 lg:mx-auto lg:max-w-3xl">
         <div class="flex h-11 items-center justify-between">
             <h1 class="font-display text-[22px] leading-7 font-semibold">
                 Transações

@@ -6,7 +6,7 @@ import { CalendarDays } from '@lucide/vue';
 <template>
     <Head title="Compromissos" />
 
-    <div class="flex flex-col gap-4">
+    <div class="flex flex-col gap-4 lg:mx-auto lg:max-w-3xl">
         <h1
             class="flex h-11 items-center font-display text-[22px] font-semibold"
         >

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Account;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -42,6 +43,20 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            // Desktop sidebar: every account with its balance. Lazy, only for the owner.
+            'accounts' => fn (): array => $request->user() === null ? [] : Account::query()
+                ->with('bankConnection')
+                ->orderBy('bank_connection_id')
+                ->orderBy('type')
+                ->get()
+                ->map(fn (Account $account): array => [
+                    'id' => $account->id,
+                    'name' => $account->name,
+                    'bank' => $account->bankConnection->connector_name ?? 'Manual',
+                    'type' => $account->type->value,
+                    'balanceCents' => $account->balance_cents,
+                ])
+                ->all(),
         ];
     }
 }

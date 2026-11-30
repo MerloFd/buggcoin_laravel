@@ -20,6 +20,13 @@ declare module '@inertiajs/core' {
             name: string;
             auth: Auth;
             sidebarOpen: boolean;
+            accounts: {
+                id: number;
+                name: string;
+                bank: string;
+                type: 'checking' | 'credit_card' | 'manual';
+                balanceCents: number;
+            }[];
             [key: string]: unknown;
         };
     }
