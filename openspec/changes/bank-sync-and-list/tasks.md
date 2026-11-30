@@ -33,7 +33,7 @@
 - [x] 5.3 Tela Bancos seguindo o artboard Bancos, com liga/desliga e "Sincronizar agora"
 - [x] 5.3b Botão "Adicionar banco" na tela Bancos: campo para colar o item ID, usando a action `ConnectBank`, com os erros de item inexistente e duplicado
 - [x] 5.3c Modo privacidade (ocultar valores), seletor de mês e estados vazio, carregando e erro nas duas telas
-- [ ] 5.4 Teste de navegador do Pest: login → Bancos → Sincronizar agora (Pluggy falso) → Transações lista os itens
+- [x] 5.4 Teste de navegador do Pest: login → Bancos → Sincronizar agora (Pluggy falso) → Transações lista os itens
 
 ## 6. Fechamento
 - [ ] 6.1 Rodar `bank:connect` com os dois item IDs reais e `bank:sync` contra o Pluggy de verdade

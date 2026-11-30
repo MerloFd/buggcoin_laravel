@@ -38,7 +38,8 @@ class BankController extends Controller
                 'lastError' => $connection->last_error,
                 'syncEnabled' => $connection->sync_enabled,
                 'lastSyncedAt' => $connection->last_synced_at?->toIso8601String(),
-                'lastSyncedHuman' => $connection->last_synced_at?->diffForHumans(),
+                'lastSyncedHuman' => $connection->last_synced_at === null ? null
+                    : ($connection->last_synced_at->diffInSeconds(now()) < 60 ? 'agora' : $connection->last_synced_at->diffForHumans()),
                 'consentDaysLeft' => $connection->consent_expires_at !== null
                     ? (int) Carbon::today()->diffInDays($connection->consent_expires_at->copy()->startOfDay(), false)
                     : null,
