@@ -18,6 +18,8 @@ return [
         'base_url' => env('PLUGGY_BASE_URL', 'https://api.pluggy.ai'),
         'client_id' => env('PLUGGY_CLIENT_ID'),
         'client_secret' => env('PLUGGY_CLIENT_SECRET'),
+        // Simulated Pluggy with fictional banks, for demos. Never in production.
+        'fake' => (bool) env('PLUGGY_FAKE', false),
     ],
 
     'postmark' => [

@@ -25,7 +25,7 @@
 - [x] 4.3 Job `SyncBankConnection` com upsert, janela de datas e tratamento de falha
 - [x] 4.4 Comando `bank:sync` e agendamento a cada 4 horas
 - [x] 4.5 Todos os testes de 4.1 passando
-- [ ] 4.6 Códigos de falha na conexão e Pluggy simulado (`PLUGGY_FAKE`) fora de produção
+- [x] 4.6 Códigos de falha na conexão e Pluggy simulado (`PLUGGY_FAKE`) fora de produção
 
 ## 5. Telas
 - [ ] 5.1 Layout mobile com a barra de navegação inferior (Início, Transações, Compromissos, Bancos); Início e Compromissos como placeholders
