@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\BankController;
+use App\Http\Controllers\TransactionController;
 use Illuminate\Support\Facades\Route;
 
 // Single-user app: no public landing page. Guests are sent to login by the auth middleware.
@@ -7,6 +9,15 @@ Route::redirect('/', '/dashboard')->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'Dashboard')->name('dashboard');
+    Route::inertia('commitments', 'commitments/Index')->name('commitments.index');
+
+    Route::get('transactions', [TransactionController::class, 'index'])->name('transactions.index');
+
+    Route::get('banks', [BankController::class, 'index'])->name('banks.index');
+    Route::post('banks', [BankController::class, 'store'])->name('banks.store');
+    Route::post('banks/sync', [BankController::class, 'syncAll'])->name('banks.sync-all');
+    Route::patch('banks/{bankConnection}', [BankController::class, 'update'])->name('banks.update');
+    Route::post('banks/{bankConnection}/sync', [BankController::class, 'sync'])->name('banks.sync');
 });
 
 require __DIR__.'/settings.php';

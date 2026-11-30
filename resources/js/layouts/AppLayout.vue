@@ -1,14 +1,16 @@
 <script setup lang="ts">
-import AppLayout from '@/layouts/app/AppSidebarLayout.vue';
+import AppMobileLayout from '@/layouts/app/AppMobileLayout.vue';
 import type { BreadcrumbItem } from '@/types';
 
-const { breadcrumbs = [] } = defineProps<{
+// Breadcrumbs are kept in the signature for the settings pages; the mobile layout
+// navigates with the bottom bar instead.
+defineProps<{
     breadcrumbs?: BreadcrumbItem[];
 }>();
 </script>
 
 <template>
-    <AppLayout :breadcrumbs="breadcrumbs">
+    <AppMobileLayout>
         <slot />
-    </AppLayout>
+    </AppMobileLayout>
 </template>
