@@ -19,13 +19,11 @@ context: |
     sugerida e confirmada pelo usuário, nunca automática.
   - Transações marcadas como transferência ou mescladas ficam fora dos totais.
 
-  Fontes da verdade:
-  - Modelo de dados e decisões: https://claude.ai/artifact/K62HwMTMFj63AdopaT4bbX
-  - Design system: https://claude.ai/artifact/4Y41T7AUPNH1hbWvkxQAD9
-  - Telas: https://claude.ai/artifact/PYdJpovaNa1gCkPyCCRFiF
+  Fontes da verdade (documentos privados do projeto): modelo de dados e
+  registro de decisões, design system e telas de referência.
 
-  Ordem das mudanças: bank-sync-and-list → manual-entries → reconciliation →
-  home-dashboard → commitments → pwa-and-deploy.
+  Ordem das mudanças: bank-sync-and-list → manual-entries → commitments →
+  pwa-and-deploy → home-free-to-spend → manual-entry-edit → reconciliation.
 
 rules:
   proposal:
