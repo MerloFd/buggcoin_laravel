@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="public/images/logo-buggcoin.png" alt="BuggCoin" height="72">
+</p>
+
 # BuggCoin
 
 [![tests](https://github.com/MerloFd/buggcoin_laravel/actions/workflows/tests.yml/badge.svg)](https://github.com/MerloFd/buggcoin_laravel/actions/workflows/tests.yml)
@@ -6,36 +10,44 @@
 ![Vue 3](https://img.shields.io/badge/Vue-3-4FC08D?logo=vuedotjs&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 
-Aplicação web de finanças pessoais que integra contas bancárias via Open Finance para responder três perguntas: **quanto gastei no mês, quanto ainda posso gastar e quanto já está comprometido nos próximos meses.**
+Aplicação web de finanças pessoais que importa as contas bancárias via Open Finance e responde três perguntas: **quanto gastei no mês, quanto ainda posso gastar e quanto já está comprometido nos próximos meses.**
 
-> **Em desenvolvimento.** A fundação, o modelo de dados e o client de Open Finance estão prontos. A sincronização e as telas financeiras são as próximas etapas.
+## Funcionalidades
+
+- **Sincronização bancária** via [Pluggy](https://pluggy.ai) (Open Finance): contas, cartões e transações dos últimos 90 dias, agendada a cada 4 horas e sob demanda, sem duplicar nada.
+- **Início:** saldo do mês, ritmo de gasto contra o mês anterior, destaques automáticos, gráfico do gasto acumulado, gastos por categoria, onde mais gastou e o que vem nos próximos 30 dias.
+- **Transações:** lista por dia com busca, filtro por origem e categoria, detalhe da transação e navegação entre meses.
+- **Lançamento manual** para o que o banco não traz, como dinheiro em espécie.
+- **Compromissos:** fatura aberta com vencimento e uso do limite, parcelamentos com progresso e quanto vence em cada um dos próximos meses.
+- **Bancos:** status de cada conexão, sincronização por banco, liga/desliga e cadastro de nova conexão.
+- **Uso no celular e no PC:** barra inferior no celular; menu lateral recolhível, header com busca e paleta de comandos (`Ctrl+K`) no desktop.
+- **Privacidade e segurança:** modo que oculta todos os valores, tema claro e escuro, login com 2FA e passkeys, usuário único.
 
 ## Destaques técnicos
 
-| Desafio                                | Solução                                                                                        | Código                                                                           |
-| -------------------------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Valores sem erro de arredondamento     | Dinheiro em centavos inteiros, com a direção em coluna própria                                 | [`Transaction`](app/Models/Transaction.php)                                      |
-| Importar sem duplicar o mesmo registro | Índice único no identificador externo da transação                                             | [migration](database/migrations/2026_11_17_000003_create_transactions_table.php) |
-| Consumir uma API externa com segurança | Credenciais só no servidor, chave de acesso criptografada em cache e erros sem dados sensíveis | [`PluggyClient`](app/Services/Pluggy/PluggyClient.php)                           |
-| Paginação confiável                    | Cursor validado, com proteção contra ciclos e respostas malformadas                            | [`PluggyClientTest`](tests/Feature/Pluggy/PluggyClientTest.php)                  |
-| Preservar o histórico financeiro       | Excluir uma conexão nunca apaga contas ou transações                                           | [`AccountTest`](tests/Feature/Models/AccountTest.php)                            |
-| Proteger o acesso                      | Usuário único, cadastro desativado, 2FA e passkeys                                             | [`config/fortify.php`](config/fortify.php)                                       |
+| Desafio                            | Solução                                                                                           | Código                                                                       |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Valores sem erro de arredondamento | Dinheiro em centavos inteiros, com a direção em coluna própria                                    | [`Transaction`](app/Models/Transaction.php)                                  |
+| Importar sem duplicar              | Índice único no id externo e reconhecimento de transação recriada pelo banco com outro id         | [`SyncBank`](app/Actions/SyncBank.php)                                       |
+| Dados do banco que mudam           | Janela de 90 dias, compras em moeda estrangeira somadas em reais, dia do banco preservado         | [`PluggyTransactionMapper`](app/Services/Pluggy/PluggyTransactionMapper.php) |
+| API externa com segurança          | Credenciais só no servidor, chave em cache criptografada, erros sem dados sensíveis, retentativas | [`PluggyClient`](app/Services/Pluggy/PluggyClient.php)                       |
+| Demonstrar sem banco real          | Um Pluggy simulado alimenta o fluxo real de sincronização e nunca sobe em produção                | [`FakePluggyClient`](app/Services/Pluggy/FakePluggyClient.php)               |
+| Compromissos futuros               | Parcelas a partir do que o banco informa e projeção mês a mês                                     | [`Commitments`](app/Actions/Commitments.php)                                 |
+| Previsões honestas                 | "O que vem aí" separa fatura, agendado, parcela e provável, e nada disso entra nos totais         | [`UpcomingItems`](app/Actions/UpcomingItems.php)                             |
 
 ## Arquitetura
-
-Linhas contínuas já estão implementadas; as tracejadas são as próximas etapas.
 
 ```mermaid
 flowchart LR
     bank["Bancos"] --> pluggy["Pluggy<br/>Open Finance"]
     pluggy --> client["PluggyClient"]
-    client --> connect["ConnectBank"]
-    command["bank:connect"] --> connect
-    connect --> db[("MySQL")]
-    client -.-> job["Job de sincronização"]
-    scheduler["Agendador"] -.-> job
-    job -.-> db
-    db -.-> ui["Laravel + Inertia + Vue"]
+    scheduler["Agendador<br/>a cada 4h"] --> job["Job de sincronização"]
+    button["Sincronizar agora"] --> job
+    job --> client
+    job --> db[("MySQL")]
+    manual["Lançamento manual"] --> db
+    db --> actions["Resumo do mês<br/>Compromissos<br/>O que vem aí"]
+    actions --> ui["Laravel + Inertia + Vue"]
 ```
 
 ### Modelo de dados
@@ -55,7 +67,7 @@ erDiagram
         string pluggy_account_id UK
         enum type
         bigint balance_cents
-        bigint credit_limit_cents
+        date bill_due_on
     }
     TRANSACTION {
         string pluggy_transaction_id UK
@@ -63,20 +75,20 @@ erDiagram
         enum direction
         bigint amount_cents
         date occurred_on
-        enum status
+        int installment_number
+        int installment_total
     }
 ```
 
 ## Stack
 
-- **Back-end:** PHP 8.4, Laravel 13, Fortify e MySQL 8.4
-- **Front-end:** Vue 3, TypeScript, Inertia 3, Tailwind CSS 4 e shadcn-vue
-- **Testes e qualidade:** Pest 5, Larastan nível 7, Pint, vue-tsc e GitHub Actions
-- **Ambiente:** Docker Compose para o banco de desenvolvimento
+- **Back-end:** PHP 8.4, Laravel 13, Fortify, MySQL 8.4; fila e agendador no próprio banco
+- **Front-end:** Vue 3, TypeScript, Inertia 3, Tailwind CSS 4, shadcn-vue
+- **Testes e qualidade:** Pest 5 (inclusive testes de navegador com Playwright), Larastan nível 7, Pint, vue-tsc, GitHub Actions
 
 ## Qualidade
 
-Cada push na `main` passa no CI por testes, análise estática, checagem de tipos, lint e formatação. Nos testes, qualquer requisição HTTP não simulada falha, então a suíte nunca acessa a API bancária real.
+Cada push na `main` roda no CI testes, análise estática, checagem de tipos, lint e formatação. Nos testes, qualquer requisição HTTP não simulada falha, então a suíte nunca acessa a API bancária real.
 
 ```bash
 composer ci:check
@@ -84,7 +96,7 @@ composer ci:check
 
 ## Como executar
 
-**Requisitos:** PHP 8.4 com `pdo_mysql` e `pdo_sqlite`, Composer, Node 22+ e Docker.
+**Requisitos:** PHP 8.4 com `pdo_mysql`, `pdo_sqlite` e `sockets`, Composer, Node 22+ e Docker.
 
 ```bash
 git clone https://github.com/MerloFd/buggcoin_laravel.git
@@ -101,18 +113,16 @@ php artisan db:seed
 composer dev
 ```
 
-As credenciais do Pluggy são opcionais e só são usadas para conectar um banco.
+**Sem conta no Pluggy:** com `PLUGGY_FAKE=true` no `.env`, rode `php artisan bank:demo` para conectar dois bancos fictícios com transações, cartão e parcelamentos.
 
 ## Roadmap
 
-- [x] Autenticação com 2FA e passkeys
-- [x] Design system com temas claro e escuro
-- [x] Modelo de conexões, contas e transações
-- [x] Client de Open Finance e cadastro de conexões
-- [ ] Sincronização agendada e manual
-- [ ] Telas de transações e bancos
-- [ ] Lançamentos manuais e conciliação assistida
-- [ ] Painel mensal, faturas e parcelas
+- [x] Autenticação com 2FA e passkeys, design system com tema claro e escuro
+- [x] Sincronização bancária, telas de transações e bancos
+- [x] Início com resumo do mês, lançamento manual e compromissos
+- [x] Layout desktop com menu lateral, busca e paleta de comandos
+- [ ] Conciliação assistida (duplicatas e transferências entre contas)
+- [ ] Limite do mês e "quanto ainda posso gastar"
 - [ ] PWA e deploy
 
-As especificações e as decisões de cada etapa ficam em [`openspec/`](openspec/changes/bank-sync-and-list).
+As especificações e as decisões de cada etapa ficam em [`openspec/`](openspec/changes).

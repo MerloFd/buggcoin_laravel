@@ -14,12 +14,15 @@ function readCollapsed(): boolean {
 // App-wide shell state: one sidebar and one command palette for every page.
 const collapsed = ref(typeof window !== 'undefined' && readCollapsed());
 const paletteOpen = ref(false);
+const entryOpen = ref(false);
 
 export function useShell(): {
     collapsed: Ref<boolean>;
     toggleSidebar: () => void;
     paletteOpen: Ref<boolean>;
     openPalette: () => void;
+    entryOpen: Ref<boolean>;
+    openEntry: () => void;
 } {
     function toggleSidebar(): void {
         collapsed.value = !collapsed.value;
@@ -39,6 +42,8 @@ export function useShell(): {
         toggleSidebar,
         paletteOpen,
         openPalette: () => (paletteOpen.value = true),
+        entryOpen,
+        openEntry: () => (entryOpen.value = true),
     };
 }
 

@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\BankController;
+use App\Http\Controllers\CommitmentsController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ManualEntryController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\TransactionController;
 use Illuminate\Support\Facades\Route;
@@ -11,10 +13,12 @@ Route::redirect('/', '/dashboard')->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
-    Route::inertia('commitments', 'commitments/Index')->name('commitments.index');
+    Route::get('commitments', [CommitmentsController::class, 'index'])->name('commitments.index');
 
     Route::get('transactions', [TransactionController::class, 'index'])->name('transactions.index');
     Route::get('search', SearchController::class)->name('search');
+    Route::post('transactions', [ManualEntryController::class, 'store'])->name('transactions.store');
+    Route::delete('transactions/{transaction}', [ManualEntryController::class, 'destroy'])->name('transactions.destroy');
 
     Route::get('banks', [BankController::class, 'index'])->name('banks.index');
     Route::post('banks', [BankController::class, 'store'])->name('banks.store');

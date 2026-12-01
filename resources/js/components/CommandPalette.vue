@@ -9,6 +9,7 @@ import {
     List,
     Moon,
     Palette,
+    Plus,
     RefreshCw,
     Search,
     Settings,
@@ -47,7 +48,7 @@ type Result = {
     amountCents: number;
 };
 
-const { paletteOpen } = useShell();
+const { paletteOpen, openEntry } = useShell();
 const { toggle: togglePrivacy } = usePrivacy();
 const { resolvedAppearance, updateAppearance } = useAppearance();
 
@@ -99,6 +100,13 @@ const commands: Command[] = [
         label: 'Aparência',
         icon: Palette,
         run: go(appearance().url),
+    },
+    {
+        id: 'new',
+        group: 'Ações',
+        label: 'Novo lançamento',
+        icon: Plus,
+        run: openEntry,
     },
     {
         id: 'sync',
@@ -232,9 +240,7 @@ function onKeydown(event: KeyboardEvent): void {
 
 <template>
     <Dialog v-model:open="paletteOpen">
-        <DialogContent
-            class="top-[15%] max-w-xl translate-y-0 gap-0 overflow-hidden p-0"
-        >
+        <DialogContent class="max-w-xl gap-0 overflow-hidden p-0">
             <DialogTitle class="sr-only">Buscar e navegar</DialogTitle>
             <div class="flex items-center gap-2 border-b border-border px-4">
                 <Search

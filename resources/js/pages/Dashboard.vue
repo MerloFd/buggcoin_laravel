@@ -64,7 +64,8 @@ type Props = {
     hasConnections: boolean;
     summary: Summary;
     upcoming: {
-        kind: 'bill' | 'scheduled' | 'probable';
+        kind: 'bill' | 'scheduled' | 'probable' | 'installment';
+        installment?: string;
         description: string;
         date: string | null;
         cents: number;
@@ -172,6 +173,10 @@ function upcomingLabel(item: Props['upcoming'][number]): string {
 
     const [, m, d] = (item.date ?? '').split('-');
     const when = `${d}/${m}`;
+
+    if (item.kind === 'installment') {
+        return `Parcela ${item.installment ?? ''} em ${when}`;
+    }
 
     return item.kind === 'probable'
         ? `Provável em ${when}`

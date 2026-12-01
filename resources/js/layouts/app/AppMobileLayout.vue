@@ -16,6 +16,7 @@ import {
     Palette,
     PanelLeftClose,
     PanelLeftOpen,
+    Plus,
     Search,
     Settings,
     Sun,
@@ -26,6 +27,7 @@ import { computed } from 'vue';
 import AppLogoIcon from '@/components/AppLogoIcon.vue';
 import BrandLogo from '@/components/BrandLogo.vue';
 import CommandPalette from '@/components/CommandPalette.vue';
+import NewEntryDialog from '@/components/NewEntryDialog.vue';
 import Money from '@/components/Money.vue';
 import {
     DropdownMenu,
@@ -74,7 +76,7 @@ const initials = computed(() =>
 
 const { isCurrentOrParentUrl } = useCurrentUrl();
 const { hidden, toggle: togglePrivacy } = usePrivacy();
-const { collapsed, toggleSidebar, openPalette } = useShell();
+const { collapsed, toggleSidebar, openPalette, openEntry } = useShell();
 const { resolvedAppearance, updateAppearance } = useAppearance();
 
 const dark = computed(() => resolvedAppearance.value === 'dark');
@@ -266,20 +268,40 @@ const iconButton =
                         {{ props.title ?? 'BuggCoin' }}
                     </h1>
 
+                    <!-- Desktop: search in the middle of the header. -->
+                    <div
+                        class="hidden min-w-0 flex-1 justify-center px-4 lg:flex"
+                    >
+                        <button
+                            type="button"
+                            class="flex h-10 w-full max-w-md min-w-40 items-center gap-2 rounded-md border border-border bg-card px-3 text-sm whitespace-nowrap text-muted-foreground transition-colors hover:border-primary/60 hover:text-foreground"
+                            aria-label="Buscar telas, ações ou transações (Ctrl+K)"
+                            @click="openPalette"
+                        >
+                            <Search class="size-4 shrink-0" />
+                            <span class="truncate">Buscar…</span>
+                            <kbd
+                                class="ml-auto shrink-0 rounded-xs border border-border px-1.5 font-mono text-[11px]"
+                                >Ctrl K</kbd
+                            >
+                        </button>
+                    </div>
+
+                    <!-- Month switch on the right, with a clear border and full-contrast text. -->
                     <div
                         v-if="props.month"
-                        class="flex items-center rounded-md border border-border"
+                        class="ml-auto flex h-10 items-center rounded-md border border-primary/50 bg-card lg:ml-0"
                     >
                         <Link
                             :href="props.month.previousHref"
                             preserve-scroll
-                            class="flex size-9 items-center justify-center text-muted-foreground hover:text-foreground"
+                            class="flex h-full w-10 items-center justify-center rounded-l-md text-foreground transition-colors hover:bg-accent"
                             aria-label="Mês anterior"
                         >
                             <ChevronLeft class="size-4" />
                         </Link>
                         <span
-                            class="min-w-[8.5rem] text-center text-sm font-medium"
+                            class="min-w-[8.5rem] border-x border-border text-center text-sm font-semibold"
                             aria-live="polite"
                             >{{ props.month.label }}</span
                         >
@@ -287,32 +309,33 @@ const iconButton =
                             v-if="props.month.nextHref"
                             :href="props.month.nextHref"
                             preserve-scroll
-                            class="flex size-9 items-center justify-center text-muted-foreground hover:text-foreground"
+                            class="flex h-full w-10 items-center justify-center rounded-r-md text-foreground transition-colors hover:bg-accent"
                             aria-label="Próximo mês"
                         >
                             <ChevronRight class="size-4" />
                         </Link>
                         <span
                             v-else
-                            class="flex size-9 items-center justify-center text-muted-foreground opacity-30"
+                            class="flex h-full w-10 items-center justify-center text-muted-foreground opacity-40"
                             aria-hidden="true"
                         >
                             <ChevronRight class="size-4" />
                         </span>
                     </div>
 
-                    <div class="ml-auto hidden items-center gap-1 lg:flex">
+                    <div
+                        class="hidden items-center gap-1 lg:flex"
+                        :class="{ 'ml-auto': !props.month }"
+                    >
                         <button
                             type="button"
-                            class="mr-2 flex h-10 w-64 items-center gap-2 rounded-md border border-border bg-card px-3 text-sm text-muted-foreground transition-colors hover:text-foreground xl:w-80"
-                            aria-label="Buscar telas, ações ou transações (Ctrl+K)"
-                            @click="openPalette"
+                            class="mr-1 flex h-10 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-medium whitespace-nowrap text-primary-foreground transition-colors hover:bg-primary/90"
+                            aria-label="Novo lançamento"
+                            @click="openEntry"
                         >
-                            <Search class="size-4" />
-                            Buscar…
-                            <kbd
-                                class="ml-auto rounded-xs border border-border px-1.5 font-mono text-[11px]"
-                                >Ctrl K</kbd
+                            <Plus class="size-4" />
+                            <span class="hidden xl:inline"
+                                >Novo lançamento</span
                             >
                         </button>
                         <button
@@ -344,7 +367,7 @@ const iconButton =
                         <DropdownMenuTrigger as-child>
                             <button
                                 type="button"
-                                class="ml-auto flex h-10 items-center gap-2 rounded-md px-1.5 transition-colors hover:bg-accent lg:ml-1 lg:pr-3"
+                                class="ml-auto flex h-10 items-center gap-2 rounded-md px-1.5 transition-colors hover:bg-accent lg:ml-1 xl:pr-3"
                                 aria-label="Menu da conta"
                             >
                                 <span
@@ -353,7 +376,7 @@ const iconButton =
                                     >{{ initials }}</span
                                 >
                                 <span
-                                    class="hidden max-w-40 truncate text-sm font-medium lg:inline"
+                                    class="hidden max-w-40 truncate text-sm font-medium xl:inline"
                                     >{{ user?.name }}</span
                                 >
                             </button>
@@ -435,7 +458,18 @@ const iconButton =
             </ul>
         </nav>
 
+        <!-- Mobile: new entry button above the bottom bar. -->
+        <button
+            type="button"
+            class="fixed right-4 bottom-[calc(88px+env(safe-area-inset-bottom))] z-20 flex size-14 items-center justify-center rounded-md bg-primary text-primary-foreground transition-transform active:scale-95 motion-reduce:transition-none lg:hidden"
+            aria-label="Novo lançamento"
+            @click="openEntry"
+        >
+            <Plus class="size-6" />
+        </button>
+
         <CommandPalette />
+        <NewEntryDialog />
         <Toaster />
     </div>
 </template>
