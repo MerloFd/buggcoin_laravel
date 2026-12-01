@@ -2,6 +2,7 @@
 
 namespace App\Actions;
 
+use App\Enums\AccountType;
 use App\Enums\Direction;
 use App\Enums\TransactionStatus;
 use App\Models\Transaction;
@@ -15,15 +16,16 @@ use Illuminate\Support\Collection;
  * Not the "saldo livre" rule (income − spending − commitments still to pay): that
  * one waits for the owner's test cases.
  *
- * Until reconciliation exists, transfers between own accounts and card bill
- * payments are recognized by category and left out of every total, so a purchase
- * is not counted twice (once on the card, once when the bill is paid).
+ * What counts:
+ * - Card bill payments and transfers between own accounts are left out of every
+ *   total (Transaction::movesOwnMoney), so a purchase is not counted twice.
+ * - Money back on a card (refund, cashback) reduces spending; it is not income.
+ * - Only what already happened: entries dated after today (scheduled payments,
+ *   future installments) are not spent yet.
+ * - Pending purchases are spending, shown separately because they can still change.
  */
 class MonthSummary
 {
-    /** Categories Pluggy (pt-BR and en) and the app use for money moving between own accounts. */
-    private const TRANSFER_CATEGORIES = ['transferências', 'transferência', 'transfer', 'transfers', 'credit card payment'];
-
     /**
      * @return array<string, mixed>
      */
@@ -39,25 +41,23 @@ class MonthSummary
         $current = $this->transactions($month);
         $previous = $this->transactions($month->copy()->subMonth());
 
-        $expenses = $current->filter(fn (Transaction $t): bool => $t->direction === Direction::Out);
-        $income = $current->filter(fn (Transaction $t): bool => $t->direction === Direction::In);
-        $previousExpenses = $previous->filter(fn (Transaction $t): bool => $t->direction === Direction::Out);
+        // Spending: purchases (+) and money back on a card (−).
+        $spending = $current->filter(fn (Transaction $t): bool => $this->spendingSign($t) !== 0);
+        $purchases = $current->filter(fn (Transaction $t): bool => $t->direction === Direction::Out);
+        $income = $current->filter(fn (Transaction $t): bool => $t->direction === Direction::In && $this->spendingSign($t) === 0);
+        $previousSpending = $previous->filter(fn (Transaction $t): bool => $this->spendingSign($t) !== 0);
 
-        $spent = (int) $expenses->sum('amount_cents');
+        $spent = $this->net($spending);
         $received = (int) $income->sum('amount_cents');
 
         // Same point of the previous month, so a half month is never compared with a whole one.
         $previousDaysInMonth = $month->copy()->subMonth()->daysInMonth;
         $comparableDay = min($elapsedDays, $previousDaysInMonth);
-        $previousUntilSameDay = (int) $previousExpenses
-            ->filter(fn (Transaction $t): bool => $t->occurred_on->day <= $comparableDay)
-            ->sum('amount_cents');
-        $spentUntilToday = (int) $expenses
-            ->filter(fn (Transaction $t): bool => $t->occurred_on->day <= $elapsedDays)
-            ->sum('amount_cents');
+        $previousUntilSameDay = $this->net($previousSpending->filter(fn (Transaction $t): bool => $t->occurred_on->day <= $comparableDay));
+        $spentUntilToday = $this->net($spending->filter(fn (Transaction $t): bool => $t->occurred_on->day <= $elapsedDays));
 
-        $biggest = $expenses->sortByDesc('amount_cents')->first();
-        $pending = $current->filter(fn (Transaction $t): bool => $t->status === TransactionStatus::Pending);
+        $biggest = $purchases->sortByDesc('amount_cents')->first();
+        $pending = $purchases->filter(fn (Transaction $t): bool => $t->status === TransactionStatus::Pending);
 
         return [
             'isCurrent' => $isCurrent,
@@ -67,9 +67,10 @@ class MonthSummary
             'incomeCents' => $received,
             'expenseCents' => $spent,
             // Reference for the pace bar while there is no monthly limit yet.
-            'previousTotalCents' => (int) $previousExpenses->sum('amount_cents'),
+            'previousTotalCents' => $this->net($previousSpending),
             'balanceCents' => $received - $spent,
             'dailyAverageCents' => $elapsedDays > 0 ? intdiv($spentUntilToday, $elapsedDays) : 0,
+            // Part of the spending that can still change before the bill closes.
             'pending' => ['count' => $pending->count(), 'cents' => (int) $pending->sum('amount_cents')],
             'comparison' => [
                 'day' => $comparableDay,
@@ -85,39 +86,63 @@ class MonthSummary
                 'cents' => $biggest->amount_cents,
                 'date' => $biggest->occurred_on->toDateString(),
             ],
-            'categories' => $this->categories($expenses, $spent),
-            'places' => $this->places($expenses),
-            'daily' => $this->daily($expenses, $income, $previousExpenses, $daysInMonth, $previousDaysInMonth),
+            'categories' => $this->categories($spending, $spent),
+            'places' => $this->places($purchases),
+            'daily' => $this->daily($spending, $income, $previousSpending, $daysInMonth, $previousDaysInMonth),
         ];
     }
 
     /**
+     * What already happened in the month, without money moving between own accounts.
+     *
      * @return Collection<int, Transaction>
      */
     private function transactions(Carbon $month): Collection
     {
         return Transaction::query()
+            ->with('account')
             ->inMonth($month)
+            ->whereDate('occurred_on', '<=', Carbon::today()->toDateString())
             ->get()
-            ->reject(fn (Transaction $t): bool => in_array(
-                mb_strtolower((string) $t->category),
-                self::TRANSFER_CATEGORIES,
-                true,
-            ))
+            ->reject(fn (Transaction $t): bool => $t->movesOwnMoney())
             ->values();
     }
 
     /**
-     * Top 5 categories plus the rest together, with their share of the spending.
+     * +1 for a purchase, −1 for money back on a card, 0 for income.
+     */
+    private function spendingSign(Transaction $t): int
+    {
+        if ($t->direction === Direction::Out) {
+            return 1;
+        }
+
+        return $t->account->type === AccountType::CreditCard ? -1 : 0;
+    }
+
+    /**
+     * Purchases minus refunds, never below zero.
      *
-     * @param  Collection<int, Transaction>  $expenses
+     * @param  Collection<int, Transaction>  $spending
+     */
+    private function net(Collection $spending): int
+    {
+        return max(0, (int) $spending->sum(fn (Transaction $t): int => $this->spendingSign($t) * $t->amount_cents));
+    }
+
+    /**
+     * Top 5 categories plus the rest together, with their share of the spending.
+     * A refund lowers its own category.
+     *
+     * @param  Collection<int, Transaction>  $spending
      * @return list<array{name: string, cents: int, share: int}>
      */
-    private function categories(Collection $expenses, int $spent): array
+    private function categories(Collection $spending, int $spent): array
     {
-        $totals = $expenses
+        $totals = $spending
             ->groupBy(fn (Transaction $t): string => $t->category ?? 'Sem categoria')
-            ->map(fn (Collection $items): int => (int) $items->sum('amount_cents'))
+            ->map(fn (Collection $items): int => $this->net($items))
+            ->filter(fn (int $cents): bool => $cents > 0)
             ->sortDesc();
 
         $top = $totals->take(5);
@@ -139,12 +164,12 @@ class MonthSummary
     /**
      * Where the money went most often: top 5 descriptions by total.
      *
-     * @param  Collection<int, Transaction>  $expenses
+     * @param  Collection<int, Transaction>  $purchases
      * @return list<array{name: string, cents: int, count: int}>
      */
-    private function places(Collection $expenses): array
+    private function places(Collection $purchases): array
     {
-        return array_values($expenses
+        return array_values($purchases
             ->groupBy('description')
             ->map(fn (Collection $items, string $name): array => [
                 'name' => $name,
@@ -157,19 +182,20 @@ class MonthSummary
     }
 
     /**
-     * Per day: what went out and came in, the running total spent this month and,
-     * for comparison, the running total of the previous month on the same day.
+     * Per day: what was spent (purchases minus refunds) and what came in, the running
+     * total spent this month and, for comparison, the previous month's on the same day.
      *
-     * @param  Collection<int, Transaction>  $expenses
+     * @param  Collection<int, Transaction>  $spending
      * @param  Collection<int, Transaction>  $income
-     * @param  Collection<int, Transaction>  $previousExpenses
+     * @param  Collection<int, Transaction>  $previousSpending
      * @return list<array{day: int, outCents: int, inCents: int, cumulativeCents: int, previousCumulativeCents: int|null}>
      */
-    private function daily(Collection $expenses, Collection $income, Collection $previousExpenses, int $daysInMonth, int $previousDaysInMonth): array
+    private function daily(Collection $spending, Collection $income, Collection $previousSpending, int $daysInMonth, int $previousDaysInMonth): array
     {
-        $out = $expenses->groupBy(fn (Transaction $t): int => $t->occurred_on->day)->map->sum('amount_cents');
-        $in = $income->groupBy(fn (Transaction $t): int => $t->occurred_on->day)->map->sum('amount_cents');
-        $previousOut = $previousExpenses->groupBy(fn (Transaction $t): int => $t->occurred_on->day)->map->sum('amount_cents');
+        $byDay = fn (Collection $items): Collection => $items->groupBy(fn (Transaction $t): int => $t->occurred_on->day);
+        $out = $byDay($spending)->map(fn (Collection $items): int => (int) $items->sum(fn (Transaction $t): int => $this->spendingSign($t) * $t->amount_cents));
+        $in = $byDay($income)->map(fn (Collection $items): int => (int) $items->sum('amount_cents'));
+        $previousOut = $byDay($previousSpending)->map(fn (Collection $items): int => (int) $items->sum(fn (Transaction $t): int => $this->spendingSign($t) * $t->amount_cents));
 
         $days = [];
         $cumulative = 0;
@@ -181,10 +207,10 @@ class MonthSummary
 
             $days[] = [
                 'day' => $day,
-                'outCents' => (int) ($out[$day] ?? 0),
+                'outCents' => max(0, (int) ($out[$day] ?? 0)),
                 'inCents' => (int) ($in[$day] ?? 0),
-                'cumulativeCents' => $cumulative,
-                'previousCumulativeCents' => $day <= $previousDaysInMonth ? $previousCumulative : null,
+                'cumulativeCents' => max(0, $cumulative),
+                'previousCumulativeCents' => $day <= $previousDaysInMonth ? max(0, $previousCumulative) : null,
             ];
         }
 

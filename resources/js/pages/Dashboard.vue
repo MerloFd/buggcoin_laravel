@@ -294,6 +294,13 @@ const filtered = (query: Record<string, string>) =>
                                 direction="out"
                                 class="text-sm font-medium"
                             />
+                            <span
+                                v-if="summary.pending.cents > 0"
+                                class="text-[11px] text-muted-foreground"
+                                >inclui
+                                <Money :cents="summary.pending.cents" />
+                                pendentes</span
+                            >
                         </div>
                     </div>
                 </section>

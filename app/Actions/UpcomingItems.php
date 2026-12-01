@@ -23,8 +23,6 @@ class UpcomingItems
 {
     private const WINDOW_DAYS = 30;
 
-    private const TRANSFER_CATEGORIES = ['transferências', 'transferência', 'transfer', 'transfers', 'credit card payment'];
-
     /**
      * @return list<array{kind: string, description: string, date: string|null, cents: int, direction: string, category: string|null}>
      */
@@ -49,6 +47,8 @@ class UpcomingItems
         $scheduled = Transaction::query()
             ->whereDate('occurred_on', '>', $today->toDateString())
             ->whereDate('occurred_on', '<=', $until->toDateString())
+            // Future installments appear once, as 'installment', from the plan.
+            ->where(fn ($q) => $q->whereNull('installment_total')->orWhere('installment_total', '<=', 1))
             ->orderBy('occurred_on')
             ->get()
             ->map(fn (Transaction $t): array => [
@@ -82,7 +82,7 @@ class UpcomingItems
             ->whereDate('occurred_on', '>=', $since->toDateString())
             ->whereDate('occurred_on', '<=', $today->toDateString())
             ->get()
-            ->reject(fn (Transaction $t): bool => in_array(mb_strtolower((string) $t->category), self::TRANSFER_CATEGORIES, true))
+            ->reject(fn (Transaction $t): bool => $t->movesOwnMoney())
             // Installments are not guessed: the bank says exactly which one comes next.
             ->reject(fn (Transaction $t): bool => ($t->installment_total ?? 0) > 1)
             ->groupBy(fn (Transaction $t): string => $t->direction->value.'|'.$t->description)

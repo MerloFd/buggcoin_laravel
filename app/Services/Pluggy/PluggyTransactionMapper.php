@@ -21,7 +21,7 @@ class PluggyTransactionMapper
      * Null when the transaction cannot be stored safely.
      *
      * @param  array<string, mixed>  $transaction
-     * @return array{direction: Direction, amount_cents: int, original_amount_cents: int|null, original_currency: string|null, occurred_on: string, description: string, category: string|null, status: TransactionStatus, installment_number: int|null, installment_total: int|null}|null
+     * @return array{direction: Direction, amount_cents: int, original_amount_cents: int|null, original_currency: string|null, occurred_on: string, description: string, category: string|null, operation_type: string|null, status: TransactionStatus, installment_number: int|null, installment_total: int|null}|null
      */
     public function map(array $transaction): ?array
     {
@@ -73,6 +73,7 @@ class PluggyTransactionMapper
             'occurred_on' => substr($date, 0, 10),
             'description' => is_string($description) && $description !== '' ? $description : 'Sem descrição',
             'category' => is_string($category) && $category !== '' ? $category : null,
+            'operation_type' => is_string($transaction['operationType'] ?? null) ? $transaction['operationType'] : null,
             'status' => $status,
             'installment_number' => $installments['number'] ?? null,
             'installment_total' => $installments['total'] ?? null,

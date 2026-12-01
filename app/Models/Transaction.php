@@ -27,6 +27,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon $occurred_on
  * @property string $description
  * @property string|null $category
+ * @property string|null $operation_type Pluggy operationType (PIX, PAGAMENTO_FATURA, ESTORNO…)
  * @property TransactionStatus $status
  * @property int|null $installment_number
  * @property int|null $installment_total
@@ -45,6 +46,7 @@ use Illuminate\Support\Carbon;
     'occurred_on',
     'description',
     'category',
+    'operation_type',
     'status',
     'installment_number',
     'installment_total',
@@ -53,6 +55,21 @@ class Transaction extends Model
 {
     /** @use HasFactory<TransactionFactory> */
     use HasFactory;
+
+    /** Categories (pt-BR and en) used for money moving between own accounts. */
+    public const TRANSFER_CATEGORIES = ['transferências', 'transferência', 'transfer', 'transfers', 'credit card payment'];
+
+    /**
+     * Card bill payments and transfers between own accounts: neither spending nor
+     * income. Pluggy's operationType wins; the category is the fallback, since it
+     * may come empty on Meu Pluggy. Until reconciliation exists, this is how a
+     * purchase avoids being counted twice (on the card and when the bill is paid).
+     */
+    public function movesOwnMoney(): bool
+    {
+        return $this->operation_type === 'PAGAMENTO_FATURA'
+            || in_array(mb_strtolower((string) $this->category), self::TRANSFER_CATEGORIES, true);
+    }
 
     /** @var array<string, mixed> */
     protected $attributes = [

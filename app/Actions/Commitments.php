@@ -63,22 +63,42 @@ class Commitments
             ->get()
             ->groupBy(fn (Transaction $t): string => $t->account_id.'|'.$t->description.'|'.$t->installment_total)
             ->map(function (Collection $charges): array {
-                /** @var Transaction $last */
-                $last = $charges->sortBy('installment_number')->last();
-                $total = (int) $last->installment_total;
-                $paid = (int) $last->installment_number;
+                $thisMonth = Carbon::today()->startOfMonth();
+                // Doc rule: an installment is paid when that month's transaction exists. Some
+                // banks send the next months ahead, PENDING and dated in the future: those
+                // belong to months still to come, so they are still to pay.
+                $past = $charges->filter(fn (Transaction $t): bool => $t->occurred_on->copy()->startOfMonth()->lte($thisMonth))->sortBy('installment_number');
+                $future = $charges->filter(fn (Transaction $t): bool => $t->occurred_on->copy()->startOfMonth()->gt($thisMonth))->sortBy('installment_number');
+
+                /** @var Transaction $reference */
+                $reference = $past->last() ?? $future->first();
+                $total = (int) $reference->installment_total;
+                $paid = $past->isNotEmpty()
+                    ? (int) $reference->installment_number
+                    : max(0, (int) $reference->installment_number - 1);
                 $remaining = max(0, $total - $paid);
 
+                /** @var Transaction|null $next */
+                $next = $future->first();
+                $nextOn = match (true) {
+                    $remaining === 0 => null,
+                    $next !== null => $next->occurred_on->copy(),
+                    default => $reference->occurred_on->copy()->addMonthNoOverflow(),
+                };
+
                 return [
-                    'description' => $last->description,
-                    'category' => $last->category,
-                    'installmentCents' => $last->amount_cents,
+                    'description' => $reference->description,
+                    'category' => $reference->category,
+                    'installmentCents' => $reference->amount_cents,
                     'paid' => $paid,
                     'total' => $total,
                     'remaining' => $remaining,
-                    'remainingCents' => $remaining * $last->amount_cents,
-                    'nextOn' => $remaining > 0 ? $last->occurred_on->copy()->addMonthNoOverflow()->toDateString() : null,
-                    'endsOn' => $last->occurred_on->copy()->addMonthsNoOverflow($remaining)->toDateString(),
+                    'remainingCents' => $remaining * $reference->amount_cents,
+                    'nextOn' => $nextOn?->toDateString(),
+                    'endsOn' => ($nextOn ?? $reference->occurred_on->copy())
+                        ->copy()
+                        ->addMonthsNoOverflow(max(0, $remaining - 1))
+                        ->toDateString(),
                 ];
             })
             ->sortBy([['remaining', 'desc'], ['description', 'asc']])

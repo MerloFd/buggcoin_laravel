@@ -335,3 +335,14 @@ test('installments and the bill due date come from the bank', function () {
         ->and($transaction->installment_total)->toBe(10)
         ->and(Account::query()->sole()->bill_due_on?->toDateString())->toBe('2026-12-10');
 });
+
+test('the operation type comes from the bank', function () {
+    fakePluggy([pluggyTx('tx-1', ['category' => null, 'operationType' => 'PAGAMENTO_FATURA'])]);
+
+    SyncBankConnection::dispatchSync(syncedConnection());
+
+    $transaction = Transaction::query()->sole();
+    expect($transaction->operation_type)->toBe('PAGAMENTO_FATURA')
+        ->and($transaction->category)->toBeNull()
+        ->and($transaction->movesOwnMoney())->toBeTrue();
+});

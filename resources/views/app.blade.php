@@ -34,7 +34,9 @@
             }
         </style>
 
+        {{-- Tab icon: the same transparent beetle as the logo. --}}
         <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+        <link rel="icon" href="/favicon-64.png" type="image/png" sizes="64x64">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
         {{-- Installable app (PWA). --}}
         <link rel="manifest" href="/manifest.webmanifest">
