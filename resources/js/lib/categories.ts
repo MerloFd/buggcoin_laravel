@@ -31,6 +31,7 @@ const KNOWN: Record<string, CategoryStyle> = {
     salário: { icon: Wallet, color: 'var(--income)' },
     'renda extra': { icon: Laptop, color: 'var(--income)' },
     transferências: { icon: ArrowLeftRight, color: 'var(--muted-foreground)' },
+    pix: { icon: ArrowLeftRight, color: 'var(--primary)' },
     lazer: { icon: Sparkles, color: 'var(--amber)' },
     academia: { icon: Dumbbell, color: 'var(--expense)' },
 };

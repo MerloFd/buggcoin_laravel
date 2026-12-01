@@ -56,7 +56,7 @@ test('Início shows the month summary', function () {
     $this->actingAs(User::factory()->create());
 
     visit('/dashboard')->on()->iPhone14Pro()->inDarkMode()
-        ->assertSee('SALDO DE NOVEMBRO')
+        ->assertSee('ENTRADAS − SAÍDAS DE NOVEMBRO')
         ->assertSee('DESTAQUES')
         ->assertSee('RITMO DO MÊS')
         ->assertSee('ONDE FOI O DINHEIRO')

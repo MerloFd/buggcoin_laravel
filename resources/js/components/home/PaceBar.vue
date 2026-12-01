@@ -60,7 +60,7 @@ const state = computed(() => {
             :aria-valuenow="used"
             aria-valuemin="0"
             aria-valuemax="100"
-            :aria-valuetext="`${used}% do gasto de ${previousMonthName}, com ${ideal}% do mês passado. ${state.label}.`"
+            :aria-valuetext="`${used}% do gasto de ${previousMonthName}, com ${ideal}% deste mês já decorrido. ${state.label}.`"
         >
             <div
                 class="h-full rounded-sm transition-[width] duration-200 motion-reduce:transition-none"
@@ -81,8 +81,8 @@ const state = computed(() => {
             gastou em {{ previousMonthName }} (<Money
                 :cents="referenceCents"
             />), com
-            <span class="font-medium text-foreground">{{ ideal }}%</span> do mês
-            passado.
+            <span class="font-medium text-foreground">{{ ideal }}%</span> deste
+            mês já decorrido.
         </p>
     </section>
 </template>

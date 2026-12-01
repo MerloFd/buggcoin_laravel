@@ -27,7 +27,7 @@ class FakePluggyClient extends PluggyClient
     ];
 
     /**
-     * Recurring entries: [day of month, description, category, amount, type].
+     * Recurring entries: [day of month, description, category, amount, type, operationType?].
      */
     private const MONTHLY = [
         'fake-alfa-checking' => [
@@ -35,12 +35,13 @@ class FakePluggyClient extends PluggyClient
             [8, 'Aluguel', 'Moradia', 2200.00, 'DEBIT'],
             [12, 'Conta de luz', 'Moradia', 187.43, 'DEBIT'],
             [15, 'Internet fibra', 'Serviços', 119.90, 'DEBIT'],
-            [20, 'Pagamento de fatura', 'Transferências', 1650.00, 'DEBIT'],
+            // No category, like on Meu Pluggy without the Pro plan: only operationType tells.
+            [20, 'Pagamento de fatura', null, 1650.00, 'DEBIT', 'PAGAMENTO_FATURA'],
         ],
         'fake-alfa-card' => [
             [3, 'Netflix', 'Assinaturas', 55.90, 'DEBIT'],
             [7, 'Spotify', 'Assinaturas', 21.90, 'DEBIT'],
-            [20, 'Pagamento recebido', 'Transferências', 1650.00, 'CREDIT'],
+            [20, 'Pagamento recebido', null, 1650.00, 'CREDIT', 'PAGAMENTO_FATURA'],
         ],
         'fake-beta-checking' => [
             [10, 'Academia', 'Saúde', 109.90, 'DEBIT'],
@@ -64,7 +65,8 @@ class FakePluggyClient extends PluggyClient
         ],
         'fake-beta-checking' => [
             ['Mercado Dia', 'Mercado', 32, 140],
-            ['Pix enviado · Ana', 'Transferências', 30, 150],
+            // A Pix to someone else is spending, not a transfer between own accounts.
+            ['Pix enviado · Ana', 'Pix', 30, 150],
             ['Café da esquina', 'Alimentação', 8, 22],
         ],
     ];
@@ -74,6 +76,9 @@ class FakePluggyClient extends PluggyClient
     /**
      * Card purchases in installments: [description, category, installment amount, total, months ago, day of month].
      */
+    /** This plan also gets its next installments ahead of time, as PENDING. */
+    private const FUTURE_INSTALLMENTS_OF = 'iPhone 16';
+
     private const INSTALLMENT_PLANS = [
         ['Notebook Dell', 'Compras', 389.90, 10, 3, 12],
         ['Geladeira Brastemp', 'Moradia', 249.00, 12, 5, 3],
@@ -122,9 +127,11 @@ class FakePluggyClient extends PluggyClient
         for ($daysAgo = self::WINDOW_DAYS; $daysAgo >= 0; $daysAgo--) {
             $day = $today->copy()->subDays($daysAgo);
 
-            foreach (self::MONTHLY[$accountId] ?? [] as [$dayOfMonth, $description, $category, $amount, $type]) {
+            foreach (self::MONTHLY[$accountId] ?? [] as $entry) {
+                [$dayOfMonth, $description, $category, $amount, $type] = $entry;
+
                 if ($day->day === $dayOfMonth) {
-                    $transactions[] = $this->transaction($accountId, $day, $description, $category, $amount, $type);
+                    $transactions[] = $this->transaction($accountId, $day, $description, $category, $amount, $type, operationType: $entry[5] ?? null);
                 }
             }
         }
@@ -153,15 +160,25 @@ class FakePluggyClient extends PluggyClient
 
                 for ($n = 1; $n <= $total; $n++) {
                     $charge = $purchase->copy()->addMonthsNoOverflow($n - 1);
+                    // Some banks already send future installments, PENDING and dated ahead.
+                    $future = $charge->gt($today);
 
-                    if ($charge->gt($today) || $charge->lt($today->copy()->subDays(self::WINDOW_DAYS))) {
+                    if (($future && $description !== self::FUTURE_INSTALLMENTS_OF)
+                        || $charge->gt($today->copy()->addMonthsNoOverflow(3))
+                        || $charge->lt($today->copy()->subDays(self::WINDOW_DAYS))) {
                         continue;
                     }
 
-                    $transactions[] = $this->transaction($accountId, $charge, $description, $category, $amount, 'DEBIT', 90 + $n)
-                        + ['creditCardMetadata' => ['installmentNumber' => $n, 'totalInstallments' => $total]];
+                    $transactions[] = array_merge(
+                        $this->transaction($accountId, $charge, $description, $category, $amount, 'DEBIT', 90 + $n),
+                        ['creditCardMetadata' => ['installmentNumber' => $n, 'totalInstallments' => $total]],
+                        $future ? ['status' => 'PENDING'] : [],
+                    );
                 }
             }
+
+            // A refund on the card: money back, not income.
+            $transactions[] = $this->transaction($accountId, $today->copy()->subDays(6), 'Estorno Amazon', 'Compras', 129.90, 'CREDIT', operationType: 'ESTORNO');
         }
 
         mt_srand();
@@ -176,12 +193,13 @@ class FakePluggyClient extends PluggyClient
      * @param  array{0: string, 1: float}|null  $currency
      * @return array<string, mixed>
      */
-    private function transaction(string $accountId, Carbon $day, string $description, string $category, float $amount, string $type, int $variant = 0, ?array $currency = null): array
+    private function transaction(string $accountId, Carbon $day, string $description, ?string $category, float $amount, string $type, int $variant = 0, ?array $currency = null, ?string $operationType = null): array
     {
         $isCard = str_ends_with($accountId, 'card');
         $sign = $type === 'DEBIT' ? -1 : 1;
 
         return [
+            'operationType' => $operationType,
             'id' => sprintf('%s-%s-%d-%s', $accountId, $day->format('Ymd'), $variant, substr(md5($description), 0, 6)),
             'accountId' => $accountId,
             'description' => $description,

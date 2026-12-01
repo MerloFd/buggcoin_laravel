@@ -256,12 +256,12 @@ const filtered = (query: Record<string, string>) =>
             <div class="flex flex-col gap-6 lg:col-span-5">
                 <section
                     class="flex flex-col gap-3 rounded-md border border-border bg-card p-4"
-                    aria-label="Saldo do mês"
+                    aria-label="Entradas menos saídas do mês"
                 >
                     <p
                         class="text-[11px] font-medium tracking-[0.08em] text-muted-foreground"
                     >
-                        SALDO DE {{ monthName.toUpperCase() }}
+                        ENTRADAS − SAÍDAS DE {{ monthName.toUpperCase() }}
                     </p>
                     <p
                         class="font-display text-[40px] leading-[44px] font-bold tabular-nums"

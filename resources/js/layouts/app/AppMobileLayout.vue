@@ -186,16 +186,18 @@ const iconButton =
                         </div>
                         <Money
                             :cents="account.balanceCents"
+                            :direction="
+                                account.type === 'credit_card'
+                                    ? 'out'
+                                    : undefined
+                            "
                             class="text-[13px]"
-                            :class="{
-                                'text-muted-foreground':
-                                    account.type === 'credit_card',
-                            }"
                         />
                     </li>
                 </ul>
                 <p class="px-3 pt-1 text-[11px] text-muted-foreground">
-                    No cartão, o valor é a fatura em aberto.
+                    No cartão, o valor com − é a fatura em aberto: o que você
+                    deve.
                 </p>
             </section>
             <div v-else class="flex-1" />
