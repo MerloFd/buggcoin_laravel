@@ -83,6 +83,7 @@ class TransactionController extends Controller
         return [
             'id' => $transaction->id,
             'description' => $transaction->description,
+            'occurredOn' => $transaction->occurred_on->toDateString(),
             'category' => $transaction->category,
             'origin' => $isManual ? 'Manual' : ($connection->connector_name ?? 'Banco'),
             'accountType' => $transaction->account->type === AccountType::Manual ? null : $transaction->account->type->label(),

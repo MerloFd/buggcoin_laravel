@@ -24,6 +24,7 @@ import {
 } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { usePrivacy } from '@/composables/usePrivacy';
+import { useShell } from '@/composables/useShell';
 import type { Direction } from '@/lib/money';
 import { formatForeign } from '@/lib/money';
 import { index as banks, syncAll } from '@/routes/banks';
@@ -34,6 +35,7 @@ type Source = 'all' | 'pluggy' | 'manual';
 type Item = {
     id: number;
     description: string;
+    occurredOn: string;
     category: string | null;
     origin: string;
     accountType: string | null;
@@ -121,6 +123,7 @@ const searchNow = useDebounceFn(
     300,
 );
 
+const { editEntry } = useShell();
 const selected = ref<Item | null>(null);
 const detailOpen = computed({
     get: () => selected.value !== null,
@@ -152,7 +155,19 @@ watchEffect(() =>
     }),
 );
 
-// Only manual entries can be deleted; bank transactions come from the bank.
+// Only manual entries can be changed; bank transactions come from the bank.
+function editSelected(item: Item): void {
+    selected.value = null;
+    editEntry({
+        id: item.id,
+        direction: item.direction,
+        amountCents: item.amountCents,
+        description: item.description,
+        category: item.category,
+        occurredOn: item.occurredOn,
+    });
+}
+
 function removeManual(id: number): void {
     router.delete(destroy(id).url, {
         preserveScroll: true,
@@ -428,6 +443,14 @@ onUnmounted(stopRetry);
                     "
                 >
                     Ver tudo de {{ selected.category }}
+                </Button>
+                <Button
+                    v-if="selected.source === 'manual'"
+                    variant="outline"
+                    class="h-11"
+                    @click="editSelected(selected)"
+                >
+                    Editar lançamento
                 </Button>
                 <Button
                     v-if="selected.source === 'manual'"

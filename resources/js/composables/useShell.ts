@@ -15,6 +15,18 @@ function readCollapsed(): boolean {
 const collapsed = ref(typeof window !== 'undefined' && readCollapsed());
 const paletteOpen = ref(false);
 const entryOpen = ref(false);
+// The manual entry being edited; null when the dialog creates a new one.
+const editingEntry = ref<EditableEntry | null>(null);
+
+/** A manual entry as the entry dialog edits it. */
+export type EditableEntry = {
+    id: number;
+    direction: 'in' | 'out';
+    amountCents: number;
+    description: string;
+    category: string | null;
+    occurredOn: string;
+};
 
 export function useShell(): {
     collapsed: Ref<boolean>;
@@ -23,6 +35,8 @@ export function useShell(): {
     openPalette: () => void;
     entryOpen: Ref<boolean>;
     openEntry: () => void;
+    editingEntry: Ref<EditableEntry | null>;
+    editEntry: (entry: EditableEntry) => void;
 } {
     function toggleSidebar(): void {
         collapsed.value = !collapsed.value;
@@ -43,7 +57,15 @@ export function useShell(): {
         paletteOpen,
         openPalette: () => (paletteOpen.value = true),
         entryOpen,
-        openEntry: () => (entryOpen.value = true),
+        openEntry: () => {
+            editingEntry.value = null;
+            entryOpen.value = true;
+        },
+        editingEntry,
+        editEntry: (entry: EditableEntry) => {
+            editingEntry.value = entry;
+            entryOpen.value = true;
+        },
     };
 }
 

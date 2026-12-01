@@ -16,9 +16,9 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { useShell } from '@/composables/useShell';
 import { KNOWN_CATEGORIES } from '@/lib/categories';
-import { store } from '@/routes/transactions';
+import { store, update } from '@/routes/transactions';
 
-const { entryOpen } = useShell();
+const { entryOpen, editingEntry } = useShell();
 const direction = ref<'out' | 'in'>('out');
 
 // Today in the device's own calendar, as YYYY-MM-DD.
@@ -29,9 +29,22 @@ const today = computed(() => {
     return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 });
 
+const editing = computed(() => editingEntry.value);
+const form = computed(() =>
+    editing.value ? update.form(editing.value.id) : store.form(),
+);
+// Typed back the way the owner types it: "1234,50".
+const initialAmount = computed(() =>
+    editing.value
+        ? (editing.value.amountCents / 100).toFixed(2).replace('.', ',')
+        : '',
+);
+
 watch(entryOpen, (open) => {
     if (open) {
-        direction.value = 'out';
+        direction.value = editing.value?.direction ?? 'out';
+    } else {
+        editingEntry.value = null;
     }
 });
 </script>
@@ -40,15 +53,21 @@ watch(entryOpen, (open) => {
     <Dialog v-model:open="entryOpen">
         <DialogContent class="max-w-md">
             <DialogHeader>
-                <DialogTitle>Novo lançamento</DialogTitle>
+                <DialogTitle>{{
+                    editing ? 'Editar lançamento' : 'Novo lançamento'
+                }}</DialogTitle>
                 <DialogDescription>
-                    Para o que o banco ainda não trouxe, ou nunca vai trazer,
-                    como dinheiro em espécie.
+                    {{
+                        editing
+                            ? 'Só lançamentos manuais podem ser alterados.'
+                            : 'Para o que o banco ainda não trouxe, ou nunca vai trazer, como dinheiro em espécie.'
+                    }}
                 </DialogDescription>
             </DialogHeader>
 
             <Form
-                v-bind="store.form()"
+                :key="editing?.id ?? 'new'"
+                v-bind="form"
                 :options="{ preserveScroll: true }"
                 class="flex flex-col gap-4"
                 reset-on-success
@@ -104,6 +123,7 @@ watch(entryOpen, (open) => {
                             inputmode="decimal"
                             autocomplete="off"
                             placeholder="0,00"
+                            :default-value="initialAmount"
                             class="h-11 pl-10 font-mono text-base tabular-nums"
                             required
                         />
@@ -117,6 +137,7 @@ watch(entryOpen, (open) => {
                         id="entry-description"
                         name="description"
                         placeholder="ex.: Barbeiro, feira, Pix para a Ana"
+                        :default-value="editing?.description ?? ''"
                         class="h-11"
                         maxlength="120"
                         required
@@ -132,6 +153,7 @@ watch(entryOpen, (open) => {
                             name="category"
                             list="entry-categories"
                             placeholder="Escolha ou digite"
+                            :default-value="editing?.category ?? ''"
                             class="h-11"
                             maxlength="60"
                         />
@@ -150,7 +172,7 @@ watch(entryOpen, (open) => {
                             id="entry-date"
                             name="occurred_on"
                             type="date"
-                            :default-value="today"
+                            :default-value="editing?.occurredOn ?? today"
                             class="h-11"
                             required
                         />
@@ -160,7 +182,7 @@ watch(entryOpen, (open) => {
 
                 <Button type="submit" class="mt-1 h-11" :disabled="processing">
                     <Spinner v-if="processing" />
-                    Salvar lançamento
+                    {{ editing ? 'Salvar alterações' : 'Salvar lançamento' }}
                 </Button>
             </Form>
         </DialogContent>

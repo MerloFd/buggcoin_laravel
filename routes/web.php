@@ -20,6 +20,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('transactions', [TransactionController::class, 'index'])->name('transactions.index');
     Route::get('search', SearchController::class)->name('search');
     Route::post('transactions', [ManualEntryController::class, 'store'])->name('transactions.store');
+    Route::patch('transactions/{transaction}', [ManualEntryController::class, 'update'])->name('transactions.update');
     Route::delete('transactions/{transaction}', [ManualEntryController::class, 'destroy'])->name('transactions.destroy');
 
     Route::get('banks', [BankController::class, 'index'])->name('banks.index');
