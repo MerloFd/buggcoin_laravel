@@ -43,6 +43,8 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            // Simulated bank data (PLUGGY_FAKE): the layout shows a visible notice.
+            'demo' => (bool) config('services.pluggy.fake'),
             // Desktop sidebar: every account with its balance. Lazy, only for the owner.
             'accounts' => fn (): array => $request->user() === null ? [] : Account::query()
                 ->with('bankConnection')

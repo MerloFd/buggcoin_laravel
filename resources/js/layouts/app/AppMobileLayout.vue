@@ -64,6 +64,7 @@ const tabs: Tab[] = [
 const page = usePage();
 const accounts = computed(() => page.props.accounts ?? []);
 const user = computed(() => page.props.auth.user);
+const demo = computed(() => page.props.demo === true);
 const initials = computed(() =>
     (user.value?.name ?? '?')
         .trim()
@@ -223,6 +224,13 @@ const iconButton =
             <header
                 class="sticky top-0 z-20 border-b border-border bg-background/95 backdrop-blur"
             >
+                <p
+                    v-if="demo"
+                    class="border-b border-amber/30 bg-amber/10 px-4 py-1.5 text-center text-xs text-amber lg:px-10"
+                    role="note"
+                >
+                    Dados de demonstração: bancos e transações fictícios.
+                </p>
                 <!-- Mobile brand row. -->
                 <div
                     class="flex h-14 items-center justify-between px-4 lg:hidden"

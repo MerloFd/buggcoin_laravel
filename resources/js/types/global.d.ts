@@ -20,6 +20,7 @@ declare module '@inertiajs/core' {
             name: string;
             auth: Auth;
             sidebarOpen: boolean;
+            demo: boolean;
             accounts: {
                 id: number;
                 name: string;

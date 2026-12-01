@@ -115,6 +115,16 @@ composer dev
 
 **Sem conta no Pluggy:** com `PLUGGY_FAKE=true` no `.env`, rode `php artisan bank:demo` para conectar dois bancos fictícios com transações, cartão e parcelamentos.
 
+## Deploy
+
+O app roda numa VPS Ubuntu 24.04 com Nginx, PHP-FPM e MySQL em Docker, HTTPS do Let's Encrypt e backup diário criptografado. Os arquivos ficam em [`deploy/`](deploy), e um assistente guia cada passo, da contratação da VPS ao app instalado no celular:
+
+```bash
+bash scripts/deploy-wizard.sh
+```
+
+O ambiente `demo` usa as regras de produção com dados fictícios e um aviso visível; `production` exige o Pluggy real.
+
 ## Roadmap
 
 - [x] Autenticação com 2FA e passkeys, design system com tema claro e escuro
@@ -123,6 +133,7 @@ composer dev
 - [x] Layout desktop com menu lateral, busca e paleta de comandos
 - [ ] Conciliação assistida (duplicatas e transferências entre contas)
 - [ ] Limite do mês e "quanto ainda posso gastar"
-- [ ] PWA e deploy
+- [x] PWA instalável e scripts de deploy
+- [ ] App no ar
 
 As especificações e as decisões de cada etapa ficam em [`openspec/`](openspec/changes).
