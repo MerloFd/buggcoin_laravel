@@ -4,7 +4,7 @@
 //   livre = entradas do mês − saídas do mês − compromissos ainda a pagar no mês
 //   Por dia = livre ÷ dias restantes, contando hoje.
 //   Compromissos a pagar = parcelas e contas do mês que ainda não apareceram como transação.
-// CLAUDE.md: the owner writes the business-rule cases; change any number here and
+// Project rule: the owner writes the business-rule cases; change any number here and
 // the code follows.
 
 use App\Actions\FreeToSpend;

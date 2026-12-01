@@ -5,7 +5,7 @@
 //   maior), data a até 3 dias. "É o mesmo" → merged_into_id; "São diferentes" → nunca de novo.
 //   Transferência: saída numa conta e entrada em outra, mesmo valor exato, até 1 dia.
 //   Confirmada → is_transfer, sai dos totais. Nada muda nos totais até você responder.
-// CLAUDE.md: the owner writes the business-rule cases; change any number here and
+// Project rule: the owner writes the business-rule cases; change any number here and
 // the code follows.
 
 use App\Actions\MonthSummary;

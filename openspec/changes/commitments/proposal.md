@@ -18,4 +18,4 @@ A terceira pergunta do app: quanto já está comprometido nos próximos meses.
 
 ## A revisar pelo dono
 
-Os casos de teste das regras de parcelas são escritos pelo dono do projeto (CLAUDE.md). Os testes em `tests/Feature/Screens/CommitmentsTest.php` cobrem a leitura implementada e ficam para revisão.
+Os casos de teste das regras de parcelas são escritos pelo dono do projeto (regra do projeto). Os testes em `tests/Feature/Screens/CommitmentsTest.php` cobrem a leitura implementada e ficam para revisão.
