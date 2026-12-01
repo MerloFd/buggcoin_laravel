@@ -21,7 +21,7 @@ class PluggyTransactionMapper
      * Null when the transaction cannot be stored safely.
      *
      * @param  array<string, mixed>  $transaction
-     * @return array{direction: Direction, amount_cents: int, original_amount_cents: int|null, original_currency: string|null, occurred_on: string, description: string, pluggy_category: string|null, status: TransactionStatus}|null
+     * @return array{direction: Direction, amount_cents: int, original_amount_cents: int|null, original_currency: string|null, occurred_on: string, description: string, category: string|null, status: TransactionStatus, installment_number: int|null, installment_total: int|null}|null
      */
     public function map(array $transaction): ?array
     {
@@ -58,6 +58,12 @@ class PluggyTransactionMapper
 
         $description = $transaction['description'] ?? null;
         $category = $transaction['category'] ?? null;
+        // Card purchases in installments: "3 de 10", as the bank reports it.
+        $number = data_get($transaction, 'creditCardMetadata.installmentNumber');
+        $total = data_get($transaction, 'creditCardMetadata.totalInstallments');
+        $installments = is_numeric($number) && is_numeric($total) && (int) $total > 1 && (int) $number >= 1
+            ? ['number' => (int) $number, 'total' => (int) $total]
+            : null;
 
         return [
             'direction' => $direction,
@@ -66,8 +72,10 @@ class PluggyTransactionMapper
             'original_currency' => $original['currency'] ?? null,
             'occurred_on' => substr($date, 0, 10),
             'description' => is_string($description) && $description !== '' ? $description : 'Sem descrição',
-            'pluggy_category' => is_string($category) && $category !== '' ? $category : null,
+            'category' => is_string($category) && $category !== '' ? $category : null,
             'status' => $status,
+            'installment_number' => $installments['number'] ?? null,
+            'installment_total' => $installments['total'] ?? null,
         ];
     }
 

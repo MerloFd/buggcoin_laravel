@@ -321,3 +321,17 @@ test('a user edit-free upsert never touches manual transactions', function () {
 
     expect($manual->fresh()->description)->toBe('Barbeiro');
 });
+
+test('installments and the bill due date come from the bank', function () {
+    fakePluggy(
+        [pluggyTx('tx-1', ['creditCardMetadata' => ['installmentNumber' => 3, 'totalInstallments' => 10]])],
+        [pluggyAccount(['creditData' => ['creditLimit' => 5000, 'balanceDueDate' => '2026-12-10T00:00:00.000Z']])],
+    );
+
+    SyncBankConnection::dispatchSync(syncedConnection());
+
+    $transaction = Transaction::query()->sole();
+    expect($transaction->installment_number)->toBe(3)
+        ->and($transaction->installment_total)->toBe(10)
+        ->and(Account::query()->sole()->bill_due_on?->toDateString())->toBe('2026-12-10');
+});

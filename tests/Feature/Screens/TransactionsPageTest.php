@@ -27,7 +27,7 @@ test('a card purchase shows under today with bank, account type and signed amoun
         'amount_cents' => 5290,
         'direction' => 'out',
         'occurred_on' => '2026-11-15',
-        'pluggy_category' => 'Alimentação',
+        'category' => 'Alimentação',
     ]);
 
     $this->get('/transactions')->assertOk()->assertInertia(fn (Assert $page) => $page
@@ -96,9 +96,9 @@ test('a foreign purchase carries its original amount', function () {
 });
 
 test('search and category filters narrow the list and stay in the URL', function () {
-    Transaction::factory()->create(['description' => 'iFood *Restaurante', 'pluggy_category' => 'Alimentação']);
-    Transaction::factory()->create(['description' => 'Uber', 'pluggy_category' => 'Transporte']);
-    Transaction::factory()->create(['description' => '100% off', 'pluggy_category' => 'Compras']);
+    Transaction::factory()->create(['description' => 'iFood *Restaurante', 'category' => 'Alimentação']);
+    Transaction::factory()->create(['description' => 'Uber', 'category' => 'Transporte']);
+    Transaction::factory()->create(['description' => '100% off', 'category' => 'Compras']);
 
     $this->get('/transactions?q=ifood')->assertInertia(fn (Assert $page) => $page
         ->where('search', 'ifood')

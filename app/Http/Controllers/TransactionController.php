@@ -34,7 +34,7 @@ class TransactionController extends Controller
                 "description like ? escape '!'",
                 ['%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $search).'%'],
             ))
-            ->when($category !== '', fn ($query) => $query->where('pluggy_category', $category))
+            ->when($category !== '', fn ($query) => $query->where('category', $category))
             ->with('account.bankConnection')
             ->orderByDesc('occurred_on')
             ->orderByDesc('id')
@@ -83,7 +83,7 @@ class TransactionController extends Controller
         return [
             'id' => $transaction->id,
             'description' => $transaction->description,
-            'category' => $transaction->pluggy_category,
+            'category' => $transaction->category,
             'origin' => $isManual ? 'Manual' : ($connection->connector_name ?? 'Banco'),
             'accountType' => $transaction->account->type === AccountType::Manual ? null : $transaction->account->type->label(),
             'initials' => $isManual ? null : $this->initials($connection->connector_name ?? 'B'),

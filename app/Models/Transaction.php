@@ -26,8 +26,10 @@ use Illuminate\Support\Carbon;
  * @property string|null $original_currency
  * @property Carbon $occurred_on
  * @property string $description
- * @property string|null $pluggy_category
+ * @property string|null $category
  * @property TransactionStatus $status
+ * @property int|null $installment_number
+ * @property int|null $installment_total
  * @property Carbon $created_at
  * @property Carbon $updated_at
  * @property-read Account $account
@@ -42,8 +44,10 @@ use Illuminate\Support\Carbon;
     'original_currency',
     'occurred_on',
     'description',
-    'pluggy_category',
+    'category',
     'status',
+    'installment_number',
+    'installment_total',
 ])]
 class Transaction extends Model
 {
@@ -64,6 +68,8 @@ class Transaction extends Model
             'source' => TransactionSource::class,
             'direction' => Direction::class,
             'status' => TransactionStatus::class,
+            'installment_number' => 'integer',
+            'installment_total' => 'integer',
             'amount_cents' => 'integer',
             'original_amount_cents' => 'integer',
             'occurred_on' => 'date',

@@ -21,6 +21,7 @@ use Illuminate\Support\Carbon;
  * @property string $name
  * @property int $balance_cents Signed: may be negative.
  * @property int|null $credit_limit_cents
+ * @property Carbon|null $bill_due_on
  * @property Carbon $created_at
  * @property Carbon $updated_at
  * @property-read BankConnection|null $bankConnection
@@ -32,6 +33,7 @@ use Illuminate\Support\Carbon;
     'name',
     'balance_cents',
     'credit_limit_cents',
+    'bill_due_on',
 ])]
 class Account extends Model
 {
@@ -47,6 +49,7 @@ class Account extends Model
             'type' => AccountType::class,
             'balance_cents' => 'integer',
             'credit_limit_cents' => 'integer',
+            'bill_due_on' => 'date',
         ];
     }
 

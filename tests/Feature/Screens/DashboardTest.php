@@ -18,7 +18,7 @@ function spend(int $cents, string $date, ?string $category = 'Alimentação', st
     return Transaction::factory()->for(test()->account)->create([
         'amount_cents' => $cents,
         'occurred_on' => $date,
-        'pluggy_category' => $category,
+        'category' => $category,
         'description' => $description,
         'direction' => $direction,
         'status' => $status,

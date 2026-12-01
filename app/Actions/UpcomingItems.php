@@ -57,12 +57,13 @@ class UpcomingItems
                 'date' => $t->occurred_on->toDateString(),
                 'cents' => $t->amount_cents,
                 'direction' => $t->direction->value,
-                'category' => $t->pluggy_category,
+                'category' => $t->category,
             ]);
 
         $items = $bills
             ->concat($scheduled)
             ->concat($this->probableRepeats($today, $until))
+            ->concat($this->nextInstallments($today, $until))
             ->sortBy(fn (array $item): string => $item['date'] ?? '0000-00-00')
             ->values()
             ->all();
@@ -81,7 +82,9 @@ class UpcomingItems
             ->whereDate('occurred_on', '>=', $since->toDateString())
             ->whereDate('occurred_on', '<=', $today->toDateString())
             ->get()
-            ->reject(fn (Transaction $t): bool => in_array(mb_strtolower((string) $t->pluggy_category), self::TRANSFER_CATEGORIES, true))
+            ->reject(fn (Transaction $t): bool => in_array(mb_strtolower((string) $t->category), self::TRANSFER_CATEGORIES, true))
+            // Installments are not guessed: the bank says exactly which one comes next.
+            ->reject(fn (Transaction $t): bool => ($t->installment_total ?? 0) > 1)
             ->groupBy(fn (Transaction $t): string => $t->direction->value.'|'.$t->description)
             ->map(function (Collection $items) use ($today, $until): ?array {
                 /** @var Transaction $last */
@@ -106,10 +109,36 @@ class UpcomingItems
                     'date' => $next->toDateString(),
                     'cents' => (int) round($items->avg('amount_cents') ?? 0),
                     'direction' => $last->direction->value,
-                    'category' => $last->pluggy_category,
+                    'category' => $last->category,
                 ];
             })
             ->filter()
+            ->values();
+    }
+
+    /**
+     * The next charge of each purchase in installments, from what the bank reported.
+     *
+     * @return Collection<int, array{kind: string, description: string, date: string, cents: int, direction: string, category: string|null, installment: string}>
+     */
+    private function nextInstallments(Carbon $today, Carbon $until): Collection
+    {
+        /** @var list<array{description: string, category: string|null, installmentCents: int, paid: int, total: int, nextOn: string|null}> $plans */
+        $plans = app(Commitments::class)->handle()['plans'];
+
+        return collect($plans)
+            ->filter(fn (array $plan): bool => $plan['nextOn'] !== null
+                && Carbon::parse($plan['nextOn'])->gt($today)
+                && Carbon::parse($plan['nextOn'])->lte($until))
+            ->map(fn (array $plan): array => [
+                'kind' => 'installment',
+                'description' => $plan['description'],
+                'date' => (string) $plan['nextOn'],
+                'cents' => $plan['installmentCents'],
+                'direction' => Direction::Out->value,
+                'category' => $plan['category'],
+                'installment' => ($plan['paid'] + 1).' de '.$plan['total'],
+            ])
             ->values();
     }
 }

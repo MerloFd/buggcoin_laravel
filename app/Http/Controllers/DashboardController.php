@@ -39,7 +39,7 @@ class DashboardController extends Controller
                 ->map(fn (Transaction $t): array => [
                     'id' => $t->id,
                     'description' => $t->description,
-                    'category' => $t->pluggy_category,
+                    'category' => $t->category,
                     'date' => $t->occurred_on->format('d/m'),
                     'direction' => $t->direction->value,
                     'amountCents' => $t->amount_cents,

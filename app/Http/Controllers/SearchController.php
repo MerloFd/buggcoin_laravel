@@ -27,7 +27,7 @@ class SearchController extends Controller
             ->map(fn (Transaction $t): array => [
                 'id' => $t->id,
                 'description' => $t->description,
-                'category' => $t->pluggy_category,
+                'category' => $t->category,
                 'date' => $t->occurred_on->format('d/m/Y'),
                 'month' => $t->occurred_on->format('Y-m'),
                 'direction' => $t->direction->value,

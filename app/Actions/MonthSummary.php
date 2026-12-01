@@ -100,7 +100,7 @@ class MonthSummary
             ->inMonth($month)
             ->get()
             ->reject(fn (Transaction $t): bool => in_array(
-                mb_strtolower((string) $t->pluggy_category),
+                mb_strtolower((string) $t->category),
                 self::TRANSFER_CATEGORIES,
                 true,
             ))
@@ -116,7 +116,7 @@ class MonthSummary
     private function categories(Collection $expenses, int $spent): array
     {
         $totals = $expenses
-            ->groupBy(fn (Transaction $t): string => $t->pluggy_category ?? 'Sem categoria')
+            ->groupBy(fn (Transaction $t): string => $t->category ?? 'Sem categoria')
             ->map(fn (Collection $items): int => (int) $items->sum('amount_cents'))
             ->sortDesc();
 

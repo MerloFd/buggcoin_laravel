@@ -27,7 +27,7 @@ class TransactionFactory extends Factory
             'amount_cents' => fake()->numberBetween(100, 50_000),
             'occurred_on' => now()->toDateString(),
             'description' => fake()->randomElement(['iFood', 'Uber', 'Mercado', 'Farmácia']),
-            'pluggy_category' => fake()->randomElement(['Alimentação', 'Transporte', 'Saúde', null]),
+            'category' => fake()->randomElement(['Alimentação', 'Transporte', 'Saúde', null]),
             'status' => TransactionStatus::Posted,
         ];
     }
@@ -47,7 +47,7 @@ class TransactionFactory extends Factory
         return $this->state([
             'source' => TransactionSource::Manual,
             'pluggy_transaction_id' => null,
-            'pluggy_category' => null,
+            'category' => null,
         ]);
     }
 }

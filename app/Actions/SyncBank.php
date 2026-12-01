@@ -77,8 +77,11 @@ class SyncBank
         $name = $data['marketingName'] ?? $data['name'] ?? null;
         $balance = $data['balance'] ?? 0;
         $limit = data_get($data, 'creditData.creditLimit');
+        // Account.creditData.balanceDueDate: when the open bill is due (the bank's calendar day).
+        $dueDate = data_get($data, 'creditData.balanceDueDate');
 
         return Account::query()->updateOrCreate(['pluggy_account_id' => $pluggyAccountId], [
+            'bill_due_on' => is_string($dueDate) && preg_match('/^\d{4}-\d{2}-\d{2}/', $dueDate) === 1 ? substr($dueDate, 0, 10) : null,
             'bank_connection_id' => $connection->id,
             'type' => $type,
             'name' => is_string($name) && $name !== '' ? $name : $type->label(),
