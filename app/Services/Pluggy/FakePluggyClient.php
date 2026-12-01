@@ -71,6 +71,15 @@ class FakePluggyClient extends PluggyClient
 
     private const WINDOW_DAYS = 75;
 
+    /**
+     * Card purchases in installments: [description, category, installment amount, total, months ago, day of month].
+     */
+    private const INSTALLMENT_PLANS = [
+        ['Notebook Dell', 'Compras', 389.90, 10, 3, 12],
+        ['Geladeira Brastemp', 'Moradia', 249.00, 12, 5, 3],
+        ['iPhone 16', 'Compras', 899.00, 6, 1, 22],
+    ];
+
     public function item(string $itemId): array
     {
         $names = [self::ITEM_ALFA => 'Banco Alfa', self::ITEM_BETA => 'Banco Beta'];
@@ -90,8 +99,17 @@ class FakePluggyClient extends PluggyClient
 
     public function accounts(string $itemId): array
     {
+        // The open card bill is due on the next 10th.
+        $due = Carbon::today()->day < 10 ? Carbon::today()->setDay(10) : Carbon::today()->addMonthNoOverflow()->setDay(10);
+
         return array_values(array_map(
-            fn (array $account): array => $account + ['itemId' => $itemId, 'currencyCode' => 'BRL'],
+            function (array $account) use ($itemId, $due): array {
+                if (isset($account['creditData'])) {
+                    $account['creditData']['balanceDueDate'] = $due->toDateString();
+                }
+
+                return $account + ['itemId' => $itemId, 'currencyCode' => 'BRL'];
+            },
             self::ACCOUNTS[$itemId] ?? [],
         ));
     }
@@ -128,6 +146,22 @@ class FakePluggyClient extends PluggyClient
         if ($accountId === 'fake-alfa-card') {
             // A purchase abroad: summed by what was charged in reais.
             $transactions[] = $this->transaction($accountId, $today->copy()->subDays(9), 'Apple.com/bill', 'Assinaturas', 9.99, 'DEBIT', currency: ['USD', 57.31]);
+
+            // Purchases in installments: one charge per month, numbered like the bank does.
+            foreach (self::INSTALLMENT_PLANS as [$description, $category, $amount, $total, $monthsAgo, $day]) {
+                $purchase = $today->copy()->startOfMonth()->subMonthsNoOverflow($monthsAgo)->addDays($day - 1);
+
+                for ($n = 1; $n <= $total; $n++) {
+                    $charge = $purchase->copy()->addMonthsNoOverflow($n - 1);
+
+                    if ($charge->gt($today) || $charge->lt($today->copy()->subDays(self::WINDOW_DAYS))) {
+                        continue;
+                    }
+
+                    $transactions[] = $this->transaction($accountId, $charge, $description, $category, $amount, 'DEBIT', 90 + $n)
+                        + ['creditCardMetadata' => ['installmentNumber' => $n, 'totalInstallments' => $total]];
+                }
+            }
         }
 
         mt_srand();
