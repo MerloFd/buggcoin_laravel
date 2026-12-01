@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Actions\SuggestReconciliations;
 use App\Enums\Direction;
 use App\Enums\TransactionSource;
 use App\Enums\TransactionStatus;
@@ -31,6 +32,8 @@ use Illuminate\Support\Carbon;
  * @property TransactionStatus $status
  * @property int|null $installment_number
  * @property int|null $installment_total
+ * @property bool $is_transfer Confirmed transfer between own accounts.
+ * @property int|null $merged_into_id Confirmed duplicate: the bank transaction this manual entry is.
  * @property Carbon $created_at
  * @property Carbon $updated_at
  * @property-read Account $account
@@ -50,6 +53,8 @@ use Illuminate\Support\Carbon;
     'status',
     'installment_number',
     'installment_total',
+    'is_transfer',
+    'merged_into_id',
 ])]
 class Transaction extends Model
 {
@@ -62,18 +67,19 @@ class Transaction extends Model
     /**
      * Card bill payments and transfers between own accounts: neither spending nor
      * income. Pluggy's operationType wins; the category is the fallback, since it
-     * may come empty on Meu Pluggy. Until reconciliation exists, this is how a
-     * purchase avoids being counted twice (on the card and when the bill is paid).
+     * may come empty on Meu Pluggy; a transfer the owner confirmed counts too.
      */
     public function movesOwnMoney(): bool
     {
-        return $this->operation_type === 'PAGAMENTO_FATURA'
+        return $this->is_transfer
+            || $this->operation_type === 'PAGAMENTO_FATURA'
             || in_array(mb_strtolower((string) $this->category), self::TRANSFER_CATEGORIES, true);
     }
 
     /** @var array<string, mixed> */
     protected $attributes = [
         'status' => 'posted',
+        'is_transfer' => false,
     ];
 
     /**
@@ -87,10 +93,27 @@ class Transaction extends Model
             'status' => TransactionStatus::class,
             'installment_number' => 'integer',
             'installment_total' => 'integer',
+            'is_transfer' => 'boolean',
             'amount_cents' => 'integer',
             'original_amount_cents' => 'integer',
             'occurred_on' => 'date',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // A confirmed duplicate lives on as the bank transaction: the manual copy is out
+        // of every list and total.
+        static::addGlobalScope('not_merged', fn (Builder $query) => $query->whereNull('merged_into_id'));
+
+        // "Dispara quando entra uma transação nova de qualquer origem" (data model doc);
+        // an edited manual entry is looked at again.
+        static::created(fn (Transaction $t) => app(SuggestReconciliations::class)->handle($t));
+        static::updated(function (Transaction $t): void {
+            if ($t->wasChanged(['amount_cents', 'occurred_on', 'direction'])) {
+                app(SuggestReconciliations::class)->handle($t);
+            }
+        });
     }
 
     /**

@@ -5,6 +5,7 @@ use App\Http\Controllers\BudgetController;
 use App\Http\Controllers\CommitmentsController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ManualEntryController;
+use App\Http\Controllers\ReconciliationController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\TransactionController;
 use Illuminate\Support\Facades\Route;
@@ -22,6 +23,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('transactions', [ManualEntryController::class, 'store'])->name('transactions.store');
     Route::patch('transactions/{transaction}', [ManualEntryController::class, 'update'])->name('transactions.update');
     Route::delete('transactions/{transaction}', [ManualEntryController::class, 'destroy'])->name('transactions.destroy');
+
+    Route::post('reconciliations/{reconciliation}/accept', [ReconciliationController::class, 'accept'])->name('reconciliations.accept');
+    Route::post('reconciliations/{reconciliation}/reject', [ReconciliationController::class, 'reject'])->name('reconciliations.reject');
 
     Route::get('banks', [BankController::class, 'index'])->name('banks.index');
     Route::post('banks', [BankController::class, 'store'])->name('banks.store');

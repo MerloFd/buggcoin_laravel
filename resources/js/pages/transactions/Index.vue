@@ -14,6 +14,8 @@ import { useDebounceFn } from '@vueuse/core';
 import { computed, onUnmounted, ref, watchEffect } from 'vue';
 import CategoryIcon from '@/components/CategoryIcon.vue';
 import Money from '@/components/Money.vue';
+import ReconciliationBanner from '@/components/ReconciliationBanner.vue';
+import type { Suggestion } from '@/components/ReconciliationBanner.vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -56,6 +58,7 @@ const props = defineProps<{
     search: string;
     category: string;
     hasConnections: boolean;
+    reconciliations: Suggestion[];
     days: { date: string; label: string; items: Item[] }[];
 }>();
 
@@ -183,6 +186,12 @@ onUnmounted(stopRetry);
     <Head title="Transações" />
 
     <div class="flex flex-col gap-4 lg:mx-auto lg:max-w-3xl">
+        <ReconciliationBanner
+            v-for="suggestion in reconciliations"
+            :key="suggestion.id"
+            :suggestion="suggestion"
+        />
+
         <label class="relative block">
             <span class="sr-only">Buscar transação</span>
             <Search

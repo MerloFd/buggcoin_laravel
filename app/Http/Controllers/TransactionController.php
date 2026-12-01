@@ -50,6 +50,7 @@ class TransactionController extends Controller
             'search' => $search,
             'category' => $category,
             'hasConnections' => BankConnection::query()->exists(),
+            'reconciliations' => ReconciliationController::pending(),
             'days' => $transactions
                 ->groupBy(fn (Transaction $transaction): string => $transaction->occurred_on->toDateString())
                 ->map(fn ($items, string $date): array => [

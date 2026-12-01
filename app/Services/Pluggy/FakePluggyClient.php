@@ -150,6 +150,15 @@ class FakePluggyClient extends PluggyClient
             }
         }
 
+        // Money between own accounts, with no category: reconciliation suggests a transfer.
+        if ($accountId === 'fake-alfa-checking') {
+            $transactions[] = $this->transaction($accountId, $today->copy()->subDays(6), 'TED enviada · Conta Beta', null, 800.00, 'DEBIT');
+        }
+
+        if ($accountId === 'fake-beta-checking') {
+            $transactions[] = $this->transaction($accountId, $today->copy()->subDays(6), 'TED recebida · Banco Alfa', null, 800.00, 'CREDIT');
+        }
+
         if ($accountId === 'fake-alfa-card') {
             // A purchase abroad: summed by what was charged in reais.
             $transactions[] = $this->transaction($accountId, $today->copy()->subDays(9), 'Apple.com/bill', 'Assinaturas', 9.99, 'DEBIT', currency: ['USD', 57.31]);

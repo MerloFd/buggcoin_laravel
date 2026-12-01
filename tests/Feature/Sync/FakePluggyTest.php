@@ -2,6 +2,7 @@
 
 use App\Models\Account;
 use App\Models\BankConnection;
+use App\Models\Reconciliation;
 use App\Models\Transaction;
 use App\Services\Pluggy\FakePluggyClient;
 use App\Services\Pluggy\PluggyClient;
@@ -31,7 +32,9 @@ test('bank:demo connects two banks through the real sync, idempotently', functio
     $this->artisan('bank:demo')->assertSuccessful();
 
     expect(BankConnection::query()->pluck('connector_name')->all())->toBe(['Banco Alfa', 'Banco Beta'])
-        ->and(Account::query()->count())->toBe(3) // savings stays out
+        ->and(Account::query()->whereNotNull('bank_connection_id')->count())->toBe(3) // savings stays out
+        // One TED between the two banks and one purchase also typed by hand: one suggestion each.
+        ->and(Reconciliation::query()->pluck('kind')->sort()->values()->all())->toBe(['duplicate', 'transfer'])
         ->and($first)->toBeGreaterThan(40)
         ->and(Transaction::query()->count())->toBe($first)
         ->and(Transaction::query()->where('original_currency', 'USD')->sole()->amount_cents)->toBe(5731);
