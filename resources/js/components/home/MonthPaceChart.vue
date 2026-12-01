@@ -11,11 +11,47 @@ type Day = {
     previousCumulativeCents: number | null;
 };
 
-const props = defineProps<{
-    days: Day[];
-    elapsedDays: number;
-    isCurrent: boolean;
-}>();
+const props = withDefaults(
+    defineProps<{
+        days: Day[];
+        elapsedDays: number;
+        isCurrent: boolean;
+        dailyAverageCents?: number;
+        toPay?: { date: string; cents: number }[];
+        limitCents?: number | null;
+    }>(),
+    { dailyAverageCents: 0, toPay: () => [], limitCents: null },
+);
+
+// Forecast for the days ahead: today's total, plus the daily average so far, plus
+// what is due on each day. Drawn dashed in the forecast color (design system).
+const projection = computed<{ day: number; cents: number }[]>(() => {
+    if (!props.isCurrent) {
+        return [];
+    }
+
+    const today = props.days[props.elapsedDays - 1];
+
+    if (!today) {
+        return [];
+    }
+
+    const dueByDay = new Map<number, number>();
+    props.toPay.forEach((item) => {
+        const day = Number(item.date.slice(8, 10));
+        dueByDay.set(day, (dueByDay.get(day) ?? 0) + item.cents);
+    });
+
+    let total = today.cumulativeCents;
+    const points = [{ day: today.day, cents: total }];
+
+    for (let day = today.day + 1; day <= props.days.length; day++) {
+        total += props.dailyAverageCents + (dueByDay.get(day) ?? 0);
+        points.push({ day, cents: total });
+    }
+
+    return points.length > 1 ? points : [];
+});
 
 const { hidden } = usePrivacy();
 
@@ -42,6 +78,8 @@ const maxCumulative = computed(() =>
                 d.previousCumulativeCents ?? 0,
             ),
         ),
+        ...projection.value.map((p) => p.cents),
+        props.limitCents ?? 0,
     ),
 );
 const maxDaily = computed(() =>
@@ -64,6 +102,10 @@ function path(points: [number, number][]): string {
 const currentLine = computed(() =>
     path(shown.value.map((d) => [x(d.day), y(d.cumulativeCents)])),
 );
+const projectionLine = computed(() =>
+    path(projection.value.map((p) => [x(p.day), y(p.cents)])),
+);
+const projectedEnd = computed(() => projection.value.at(-1)?.cents ?? null);
 const previousLine = computed(() =>
     path(
         props.days
@@ -111,7 +153,12 @@ const summary = computed(() => {
             ? `, contra ${formatMoney(d.previousCumulativeCents)} no mesmo dia do mês anterior`
             : '';
 
-    return `Gasto acumulado até o dia ${d.day}: ${formatMoney(d.cumulativeCents)}${previous}.`;
+    const ahead =
+        projectedEnd.value !== null
+            ? ` Projeção para o fim do mês: ${formatMoney(projectedEnd.value)}.`
+            : '';
+
+    return `Gasto acumulado até o dia ${d.day}: ${formatMoney(d.cumulativeCents)}${previous}.${ahead}`;
 });
 </script>
 
@@ -141,13 +188,44 @@ const summary = computed(() => {
                 rx="1"
                 class="fill-primary/30"
             />
+            <!-- Previous month: thin and dotted, a reference in the background. -->
             <path
                 v-if="previousLine"
                 :d="previousLine"
                 fill="none"
+                class="stroke-muted-foreground/60"
+                stroke-width="1"
+                stroke-dasharray="1.5 3"
+                stroke-linecap="round"
+            />
+            <line
+                v-if="limitCents"
+                :x1="0"
+                :x2="W"
+                :y1="y(limitCents)"
+                :y2="y(limitCents)"
+                class="stroke-amber"
+                stroke-width="1"
+                stroke-dasharray="6 4"
+            />
+            <text
+                v-if="limitCents"
+                :x="W - 2"
+                :y="y(limitCents) - 3"
+                text-anchor="end"
+                class="fill-amber text-[9px]"
+            >
+                limite
+            </text>
+            <!-- Days ahead: forecast, dashed. -->
+            <path
+                v-if="projectionLine"
+                :d="projectionLine"
+                fill="none"
                 class="stroke-forecast"
-                stroke-width="1.5"
-                stroke-dasharray="4 3"
+                stroke-width="2"
+                stroke-dasharray="5 4"
+                stroke-linecap="round"
             />
             <path
                 v-if="currentLine"
@@ -185,7 +263,14 @@ const summary = computed(() => {
             </span>
             <span class="flex items-center gap-1.5">
                 <span
-                    class="h-0 w-4 border-t-[1.5px] border-dashed border-forecast"
+                    class="h-0 w-4 border-t-2 border-dashed border-forecast"
+                    aria-hidden="true"
+                />
+                Projeção
+            </span>
+            <span class="flex items-center gap-1.5">
+                <span
+                    class="h-0 w-4 border-t border-dotted border-muted-foreground"
                     aria-hidden="true"
                 />
                 Mês anterior
@@ -196,6 +281,13 @@ const summary = computed(() => {
                     aria-hidden="true"
                 />
                 Gasto do dia
+            </span>
+            <span v-if="limitCents" class="flex items-center gap-1.5">
+                <span
+                    class="h-0 w-4 border-t border-dashed border-amber"
+                    aria-hidden="true"
+                />
+                Limite
             </span>
         </figcaption>
     </figure>

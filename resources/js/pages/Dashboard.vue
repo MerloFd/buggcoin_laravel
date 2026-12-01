@@ -14,6 +14,7 @@ import {
 import { computed, onUnmounted, ref, watchEffect } from 'vue';
 import CategoryIcon from '@/components/CategoryIcon.vue';
 import MonthPaceChart from '@/components/home/MonthPaceChart.vue';
+import LimitCard from '@/components/home/LimitCard.vue';
 import PaceBar from '@/components/home/PaceBar.vue';
 import Money from '@/components/Money.vue';
 import { Button } from '@/components/ui/button';
@@ -63,6 +64,21 @@ type Props = {
     nextMonth: string | null;
     hasConnections: boolean;
     summary: Summary;
+    free: {
+        isCurrent: boolean;
+        freeCents: number;
+        remainingDays: number;
+        perDayCents: number;
+        toPayCents: number;
+        toPay: {
+            description: string;
+            date: string;
+            cents: number;
+            kind: string;
+        }[];
+        limitCents: number | null;
+        limitLeftCents: number | null;
+    };
     upcoming: {
         kind: 'bill' | 'scheduled' | 'probable' | 'installment';
         installment?: string;
@@ -86,7 +102,11 @@ type Props = {
 const props = defineProps<Props>();
 
 const { hidden } = usePrivacy();
-const balance = useCountUp(() => props.summary.balanceCents);
+// The hero: free to spend in the current month; income − spending in a closed one.
+const heroCents = computed(() =>
+    props.free.isCurrent ? props.free.freeCents : props.summary.balanceCents,
+);
+const balance = useCountUp(() => heroCents.value);
 const monthName = computed(() => props.monthLabel.split(' ')[0].toLowerCase());
 
 // The bar takes the same token color as the category icon.
@@ -261,19 +281,43 @@ const filtered = (query: Record<string, string>) =>
                     <p
                         class="text-[11px] font-medium tracking-[0.08em] text-muted-foreground"
                     >
-                        ENTRADAS − SAÍDAS DE {{ monthName.toUpperCase() }}
+                        {{
+                            free.isCurrent
+                                ? 'LIVRE PARA GASTAR ATÉ O FIM DO MÊS'
+                                : `ENTRADAS − SAÍDAS DE ${monthName.toUpperCase()}`
+                        }}
                     </p>
                     <p
                         class="font-display text-[40px] leading-[44px] font-bold tabular-nums"
                         :class="{
-                            'text-expense': summary.balanceCents < 0 && !hidden,
+                            'text-expense': heroCents < 0 && !hidden,
                         }"
                     >
                         <span v-if="hidden">R$ ••••</span>
                         <span v-else>{{ formatMoney(balance) }}</span>
                     </p>
+                    <p
+                        v-if="free.isCurrent"
+                        class="text-sm text-muted-foreground"
+                    >
+                        <template v-if="free.freeCents > 0">
+                            <Money
+                                :cents="free.perDayCents"
+                                class="font-medium text-foreground"
+                            />
+                            por dia ·
+                            {{ free.remainingDays }}
+                            {{ free.remainingDays === 1 ? 'dia' : 'dias' }},
+                            contando hoje
+                        </template>
+                        <template v-else>
+                            Os gastos e o que falta pagar já passaram do que
+                            entrou no mês.
+                        </template>
+                    </p>
                     <div
-                        class="grid grid-cols-2 gap-3 border-t border-border pt-3"
+                        class="grid gap-3 border-t border-border pt-3"
+                        :class="free.isCurrent ? 'grid-cols-3' : 'grid-cols-2'"
                     >
                         <div class="flex flex-col gap-0.5">
                             <span class="text-xs text-muted-foreground"
@@ -302,11 +346,46 @@ const filtered = (query: Record<string, string>) =>
                                 pendentes</span
                             >
                         </div>
+                        <div
+                            v-if="free.isCurrent"
+                            class="flex flex-col gap-0.5"
+                        >
+                            <span class="text-xs text-muted-foreground"
+                                >A pagar no mês</span
+                            >
+                            <Money
+                                :cents="free.toPayCents"
+                                direction="out"
+                                class="text-sm font-medium"
+                            />
+                            <span
+                                v-if="free.toPay.length"
+                                class="text-[11px] text-muted-foreground"
+                                >{{ free.toPay.length }}
+                                {{ free.toPay.length === 1 ? 'item' : 'itens' }}
+                                previstos</span
+                            >
+                        </div>
                     </div>
                 </section>
 
+                <LimitCard
+                    v-if="summary.isCurrent"
+                    :month="month"
+                    :month-name="monthName"
+                    :limit-cents="free.limitCents"
+                    :spent-cents="summary.expenseCents"
+                    :to-pay-cents="free.toPayCents"
+                    :elapsed-days="summary.elapsedDays"
+                    :days-in-month="summary.daysInMonth"
+                />
+
                 <PaceBar
-                    v-if="summary.isCurrent && summary.previousTotalCents > 0"
+                    v-if="
+                        summary.isCurrent &&
+                        free.limitCents === null &&
+                        summary.previousTotalCents > 0
+                    "
                     :spent-cents="summary.comparison.currentCents"
                     :reference-cents="summary.previousTotalCents"
                     :elapsed-days="summary.elapsedDays"
@@ -404,6 +483,9 @@ const filtered = (query: Record<string, string>) =>
                         :days="summary.daily"
                         :elapsed-days="summary.elapsedDays"
                         :is-current="summary.isCurrent"
+                        :daily-average-cents="summary.dailyAverageCents"
+                        :to-pay="free.toPay"
+                        :limit-cents="free.limitCents"
                     />
                 </section>
 

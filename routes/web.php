@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\BankController;
+use App\Http\Controllers\BudgetController;
 use App\Http\Controllers\CommitmentsController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ManualEntryController;
@@ -13,6 +14,7 @@ Route::redirect('/', '/dashboard')->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::put('budget', [BudgetController::class, 'update'])->name('budget.update');
     Route::get('commitments', [CommitmentsController::class, 'index'])->name('commitments.index');
 
     Route::get('transactions', [TransactionController::class, 'index'])->name('transactions.index');

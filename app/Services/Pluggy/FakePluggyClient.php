@@ -140,8 +140,8 @@ class FakePluggyClient extends PluggyClient
 
         foreach (self::DAILY[$accountId] ?? [] as $index => [$description, $category, $min, $max]) {
             for ($daysAgo = self::WINDOW_DAYS; $daysAgo >= 0; $daysAgo--) {
-                // About two purchases a week per place.
-                if (mt_rand(1, 100) > 28) {
+                // About one purchase a week per place: a realistic month that ends positive.
+                if (mt_rand(1, 100) > 14) {
                     continue;
                 }
 

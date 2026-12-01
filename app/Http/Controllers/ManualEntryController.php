@@ -8,10 +8,10 @@ use App\Enums\TransactionSource;
 use App\Enums\TransactionStatus;
 use App\Models\Account;
 use App\Models\Transaction;
+use App\Support\TypedAmount;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 /**
@@ -29,7 +29,7 @@ class ManualEntryController extends Controller
             'occurred_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.now()->addYear()->toDateString()],
         ]);
 
-        $cents = $this->cents($data['amount']);
+        $cents = TypedAmount::toCents($data['amount']);
 
         // Manual entries live in a "Carteira" account with no bank behind it.
         $wallet = Account::query()->firstOrCreate(
@@ -62,30 +62,5 @@ class ManualEntryController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Lançamento excluído.']);
 
         return back();
-    }
-
-    /**
-     * "52,90", "1.234,56", "R$ 10" or "10.5" → integer cents, never through a float.
-     */
-    private function cents(string $amount): int
-    {
-        $clean = preg_replace('/[^\d,.]/', '', $amount) ?? '';
-
-        // The last separator followed by 1–2 digits is the decimal one; the others group thousands.
-        if (preg_match('/^(.*?)[,.](\d{1,2})$/', $clean, $parts) === 1) {
-            $whole = preg_replace('/\D/', '', $parts[1]) ?? '';
-            $fraction = str_pad($parts[2], 2, '0');
-        } else {
-            $whole = preg_replace('/\D/', '', $clean) ?? '';
-            $fraction = '00';
-        }
-
-        $cents = (int) (($whole === '' ? '0' : $whole).$fraction);
-
-        if ($cents <= 0 || $cents > 99_999_999_99) {
-            throw ValidationException::withMessages(['amount' => 'Informe um valor maior que zero.']);
-        }
-
-        return $cents;
     }
 }
