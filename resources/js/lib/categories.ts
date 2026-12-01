@@ -35,6 +35,21 @@ const KNOWN: Record<string, CategoryStyle> = {
     academia: { icon: Dumbbell, color: 'var(--expense)' },
 };
 
+// Suggested when typing a manual entry.
+export const KNOWN_CATEGORIES = [
+    'Alimentação',
+    'Mercado',
+    'Moradia',
+    'Transporte',
+    'Saúde',
+    'Compras',
+    'Assinaturas',
+    'Serviços',
+    'Lazer',
+    'Salário',
+    'Renda extra',
+];
+
 export function categoryStyle(name: string | null): CategoryStyle {
     return (
         KNOWN[(name ?? '').toLowerCase()] ?? {

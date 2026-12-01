@@ -27,7 +27,7 @@ import { usePrivacy } from '@/composables/usePrivacy';
 import type { Direction } from '@/lib/money';
 import { formatForeign } from '@/lib/money';
 import { index as banks, syncAll } from '@/routes/banks';
-import { index } from '@/routes/transactions';
+import { destroy, index } from '@/routes/transactions';
 
 type Source = 'all' | 'pluggy' | 'manual';
 
@@ -151,6 +151,14 @@ watchEffect(() =>
         },
     }),
 );
+
+// Only manual entries can be deleted; bank transactions come from the bank.
+function removeManual(id: number): void {
+    router.delete(destroy(id).url, {
+        preserveScroll: true,
+        onSuccess: () => (selected.value = null),
+    });
+}
 
 const stopRetry = router.on('navigate', () => (failed.value = false));
 onUnmounted(stopRetry);
@@ -420,6 +428,14 @@ onUnmounted(stopRetry);
                     "
                 >
                     Ver tudo de {{ selected.category }}
+                </Button>
+                <Button
+                    v-if="selected.source === 'manual'"
+                    variant="ghost"
+                    class="h-11 text-destructive hover:text-destructive"
+                    @click="removeManual(selected.id)"
+                >
+                    Excluir lançamento
                 </Button>
             </DialogContent>
         </Dialog>
